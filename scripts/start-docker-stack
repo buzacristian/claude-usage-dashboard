@@ -1,0 +1,12 @@
+#!/bin/zsh
+set -eu
+export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+cd /Users/macbook/Projects/claude-usage-dashboard
+# Docker Desktop starts at login. Wait for its daemon before starting this stack.
+for attempt in {1..180}; do
+  if docker info >/dev/null 2>&1; then
+    exec docker compose up -d --wait --wait-timeout 210
+  fi
+  sleep 5
+done
+exit 1

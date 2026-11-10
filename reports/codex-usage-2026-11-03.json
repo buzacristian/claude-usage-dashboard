@@ -1,0 +1,1434 @@
+{
+  "coverageNote": "Partial local CodexBar 0.83.0 scan. Last 30-day window, with recognized daily activity Oct 15-Nov 2. Live Nov 3 events exist but are not included by this scanner. This is not a complete all-account or billing total.",
+  "accountNote": "Three creator_account_id values found in local metadata. Creator identity does not prove which account funded each request after login changes; no per-account token totals asserted.",
+  "data": {
+    "provenance": "listPriceEstimate",
+    "updatedAt": "2026-11-03T14:12:14Z",
+    "source": "local",
+    "historyDays": 30,
+    "reportingPeriod": "rolling:30",
+    "historyLabel": "Last 30 days",
+    "provider": "codex",
+    "daily": [
+      {
+        "modelsUsed": [
+          "gpt-6-astra"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6-astra",
+            "cost": 16.296288,
+            "totalTokens": 4167700
+          }
+        ],
+        "outputTokens": 18809,
+        "inputTokens": 4148891,
+        "date": "2026-10-15",
+        "totalTokens": 4167700,
+        "totalCost": 16.296288,
+        "cacheReadTokens": 3809024,
+        "reasoningTokens": 877
+      },
+      {
+        "modelsUsed": [
+          "gpt-6.1-sol"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "cost": 0.25673880000000004,
+            "totalTokens": 692356
+          }
+        ],
+        "outputTokens": 3302,
+        "inputTokens": 689054,
+        "date": "2026-10-20",
+        "totalTokens": 692356,
+        "totalCost": 0.25673880000000004,
+        "cacheReadTokens": 637696,
+        "reasoningTokens": 95
+      },
+      {
+        "modelsUsed": [
+          "gpt-6-astra",
+          "gpt-6.1-sol"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "cost": 4.6278212,
+            "totalTokens": 13537208
+          },
+          {
+            "modelName": "gpt-6-astra",
+            "cost": 2.4624639999999998,
+            "totalTokens": 126992
+          }
+        ],
+        "outputTokens": 55937,
+        "inputTokens": 13608263,
+        "date": "2026-10-21",
+        "totalTokens": 13664200,
+        "totalCost": 7.090285199999999,
+        "cacheReadTokens": 13182720,
+        "reasoningTokens": 10169
+      },
+      {
+        "modelsUsed": [
+          "gpt-6.1-sol"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "cost": 78.94193440000004,
+            "totalTokens": 209863194
+          }
+        ],
+        "outputTokens": 371928,
+        "inputTokens": 209491266,
+        "date": "2026-10-23",
+        "totalTokens": 209863194,
+        "totalCost": 78.94193440000004,
+        "cacheReadTokens": 207557248,
+        "reasoningTokens": 139587
+      },
+      {
+        "modelsUsed": [
+          "gpt-6.1-sol"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "cost": 26.894626399999982,
+            "totalTokens": 70940761
+          }
+        ],
+        "outputTokens": 188995,
+        "inputTokens": 70751766,
+        "date": "2026-10-24",
+        "totalTokens": 70940761,
+        "totalCost": 26.894626399999982,
+        "cacheReadTokens": 69948416,
+        "reasoningTokens": 67472
+      },
+      {
+        "modelsUsed": [
+          "gpt-6.1-sol"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "cost": 5.357706000000002,
+            "totalTokens": 11284364
+          }
+        ],
+        "outputTokens": 14303,
+        "inputTokens": 11270061,
+        "date": "2026-10-25",
+        "totalTokens": 11284364,
+        "totalCost": 5.357706000000002,
+        "cacheReadTokens": 11214720,
+        "reasoningTokens": 5495
+      },
+      {
+        "modelsUsed": [
+          "gpt-6-astra"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6-astra",
+            "cost": 226.78535799999986,
+            "totalTokens": 85603148
+          }
+        ],
+        "outputTokens": 141980,
+        "inputTokens": 85461168,
+        "date": "2026-10-26",
+        "totalTokens": 85603148,
+        "totalCost": 226.78535799999986,
+        "cacheReadTokens": 84149760,
+        "reasoningTokens": 38226
+      },
+      {
+        "modelsUsed": [
+          "gpt-6-astra"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6-astra",
+            "cost": 381.15708200000006,
+            "totalTokens": 106904978
+          }
+        ],
+        "outputTokens": 250804,
+        "inputTokens": 106654174,
+        "date": "2026-10-27",
+        "totalTokens": 106904978,
+        "totalCost": 381.15708200000006,
+        "cacheReadTokens": 104850944,
+        "reasoningTokens": 83887
+      },
+      {
+        "modelsUsed": [
+          "gpt-6-astra",
+          "gpt-6.1-sol"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6-astra",
+            "cost": 331.2466500000003,
+            "totalTokens": 106752234
+          },
+          {
+            "modelName": "gpt-6.1-sol",
+            "cost": 35.00112159999998,
+            "totalTokens": 163761855
+          }
+        ],
+        "outputTokens": 443494,
+        "inputTokens": 270070595,
+        "date": "2026-10-28",
+        "totalTokens": 270514089,
+        "totalCost": 366.24777160000025,
+        "cacheReadTokens": 267865088,
+        "reasoningTokens": 180611
+      },
+      {
+        "modelsUsed": [
+          "gpt-6.1-sol"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "cost": 0.2061424,
+            "totalTokens": 621348
+          }
+        ],
+        "outputTokens": 3674,
+        "inputTokens": 617674,
+        "date": "2026-10-29",
+        "totalTokens": 621348,
+        "totalCost": 0.2061424,
+        "cacheReadTokens": 561024,
+        "reasoningTokens": 148
+      },
+      {
+        "modelsUsed": [
+          "gpt-6.1-sol",
+          "unknown"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "cost": 50.168388200000024,
+            "totalTokens": 148335591
+          },
+          {
+            "modelName": "unknown",
+            "totalTokens": 421623
+          }
+        ],
+        "outputTokens": 201985,
+        "inputTokens": 148555229,
+        "date": "2026-10-31",
+        "totalTokens": 148757214,
+        "totalCost": 50.168388200000024,
+        "cacheReadTokens": 147523584,
+        "reasoningTokens": 89157
+      },
+      {
+        "modelsUsed": [
+          "gpt-6.1-sol"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "cost": 345.759728,
+            "totalTokens": 841542975
+          }
+        ],
+        "outputTokens": 1096880,
+        "inputTokens": 840446095,
+        "date": "2026-11-01",
+        "totalTokens": 841542975,
+        "totalCost": 345.759728,
+        "cacheReadTokens": 836571776,
+        "reasoningTokens": 490950
+      },
+      {
+        "modelsUsed": [
+          "gpt-6.1-sol"
+        ],
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "cost": 117.86333759999982,
+            "totalTokens": 339014436
+          }
+        ],
+        "outputTokens": 607947,
+        "inputTokens": 338406489,
+        "date": "2026-11-02",
+        "totalTokens": 339014436,
+        "totalCost": 117.86333759999982,
+        "cacheReadTokens": 334523136,
+        "reasoningTokens": 180882
+      }
+    ],
+    "historyCoverageIsEstablished": false,
+    "last30DaysTokens": 2103570763,
+    "coverage": {
+      "unmetered": 4,
+      "estimated": 0,
+      "priced": 627,
+      "unpriced": 1
+    },
+    "projects": [
+      {
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6-astra",
+            "totalTokens": 195953931,
+            "cost": 643.7567960000003
+          },
+          {
+            "modelName": "gpt-6.1-sol",
+            "totalTokens": 1427508284,
+            "cost": 526.0966037999997
+          },
+          {
+            "modelName": "unknown",
+            "totalTokens": 421623
+          }
+        ],
+        "name": "web-redesign-research",
+        "path": "/Users/macbook/Projects/fluks/POS-Management-App",
+        "sources": [
+          {
+            "totalCost": 1169.8533998000007,
+            "daily": [
+              {
+                "modelsUsed": [
+                  "gpt-6-astra"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 315.3179740000001,
+                    "modelName": "gpt-6-astra",
+                    "totalTokens": 89468822
+                  }
+                ],
+                "outputTokens": 222154,
+                "inputTokens": 89246668,
+                "date": "2026-10-27",
+                "totalTokens": 89468822,
+                "totalCost": 315.3179740000001,
+                "cacheReadTokens": 88133632,
+                "reasoningTokens": 74059
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6-astra",
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 328.43882200000024,
+                    "modelName": "gpt-6-astra",
+                    "totalTokens": 106485109
+                  },
+                  {
+                    "cost": 32.982915599999984,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 150246954
+                  }
+                ],
+                "outputTokens": 416263,
+                "inputTokens": 256315800,
+                "date": "2026-10-28",
+                "totalTokens": 256732063,
+                "totalCost": 361.42173760000026,
+                "cacheReadTokens": 254439040,
+                "reasoningTokens": 177687
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol",
+                  "unknown"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 50.16838820000003,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 148335591
+                  },
+                  {
+                    "modelName": "unknown",
+                    "totalTokens": 421623
+                  }
+                ],
+                "outputTokens": 201985,
+                "inputTokens": 148555229,
+                "date": "2026-10-31",
+                "totalTokens": 148757214,
+                "totalCost": 50.16838820000003,
+                "cacheReadTokens": 147523584,
+                "reasoningTokens": 89157
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 345.7597280000002,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 841542975
+                  }
+                ],
+                "outputTokens": 1096880,
+                "inputTokens": 840446095,
+                "date": "2026-11-01",
+                "totalTokens": 841542975,
+                "totalCost": 345.7597280000002,
+                "cacheReadTokens": 836571776,
+                "reasoningTokens": 490950
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 97.185572,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 287382764
+                  }
+                ],
+                "outputTokens": 420714,
+                "inputTokens": 286962050,
+                "date": "2026-11-02",
+                "totalTokens": 287382764,
+                "totalCost": 97.185572,
+                "cacheReadTokens": 284100224,
+                "reasoningTokens": 138283
+              }
+            ],
+            "modelBreakdowns": [
+              {
+                "cost": 643.7567960000003,
+                "modelName": "gpt-6-astra",
+                "totalTokens": 195953931
+              },
+              {
+                "cost": 526.0966038000003,
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 1427508284
+              },
+              {
+                "modelName": "unknown",
+                "totalTokens": 421623
+              }
+            ],
+            "name": "web-redesign-research",
+            "totalTokens": 1623883838,
+            "path": "/Users/macbook/Projects/fluks/worktrees/web-redesign-research"
+          }
+        ],
+        "totalTokens": 1623883838,
+        "totalCost": 1169.8533998,
+        "daily": [
+          {
+            "modelsUsed": [
+              "gpt-6-astra"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6-astra",
+                "totalTokens": 89468822,
+                "cost": 315.3179740000001
+              }
+            ],
+            "outputTokens": 222154,
+            "inputTokens": 89246668,
+            "date": "2026-10-27",
+            "totalTokens": 89468822,
+            "totalCost": 315.3179740000001,
+            "cacheReadTokens": 88133632,
+            "reasoningTokens": 74059
+          },
+          {
+            "modelsUsed": [
+              "gpt-6-astra",
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6-astra",
+                "totalTokens": 106485109,
+                "cost": 328.43882200000024
+              },
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 150246954,
+                "cost": 32.982915599999984
+              }
+            ],
+            "outputTokens": 416263,
+            "inputTokens": 256315800,
+            "date": "2026-10-28",
+            "totalTokens": 256732063,
+            "totalCost": 361.42173760000026,
+            "cacheReadTokens": 254439040,
+            "reasoningTokens": 177687
+          },
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol",
+              "unknown"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 148335591,
+                "cost": 50.168388200000024
+              },
+              {
+                "modelName": "unknown",
+                "totalTokens": 421623
+              }
+            ],
+            "outputTokens": 201985,
+            "inputTokens": 148555229,
+            "date": "2026-10-31",
+            "totalTokens": 148757214,
+            "totalCost": 50.168388200000024,
+            "cacheReadTokens": 147523584,
+            "reasoningTokens": 89157
+          },
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 841542975,
+                "cost": 345.75972799999977
+              }
+            ],
+            "outputTokens": 1096880,
+            "inputTokens": 840446095,
+            "date": "2026-11-01",
+            "totalTokens": 841542975,
+            "totalCost": 345.75972799999977,
+            "cacheReadTokens": 836571776,
+            "reasoningTokens": 490950
+          },
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 287382764,
+                "cost": 97.18557199999996
+              }
+            ],
+            "outputTokens": 420714,
+            "inputTokens": 286962050,
+            "date": "2026-11-02",
+            "totalTokens": 287382764,
+            "totalCost": 97.18557199999996,
+            "cacheReadTokens": 284100224,
+            "reasoningTokens": 138283
+          }
+        ]
+      },
+      {
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6-astra",
+            "totalTokens": 99735514,
+            "cost": 288.90399399999995
+          },
+          {
+            "modelName": "gpt-6.1-sol",
+            "totalTokens": 42049657,
+            "cost": 17.037283199999994
+          }
+        ],
+        "name": "report-creation-ts",
+        "path": "/Users/macbook/Projects/University/report-creation-ts",
+        "sources": [
+          {
+            "totalCost": 305.94127719999994,
+            "daily": [
+              {
+                "modelsUsed": [
+                  "gpt-6-astra"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 16.296288,
+                    "modelName": "gpt-6-astra",
+                    "totalTokens": 4167700
+                  }
+                ],
+                "outputTokens": 18809,
+                "inputTokens": 4148891,
+                "date": "2026-10-15",
+                "totalTokens": 4167700,
+                "totalCost": 16.296288,
+                "cacheReadTokens": 3809024,
+                "reasoningTokens": 877
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6-astra"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 2.4624639999999998,
+                    "modelName": "gpt-6-astra",
+                    "totalTokens": 126992
+                  }
+                ],
+                "outputTokens": 4332,
+                "inputTokens": 122660,
+                "date": "2026-10-21",
+                "totalTokens": 126992,
+                "totalCost": 2.4624639999999998,
+                "cacheReadTokens": 23552
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6-astra"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 201.49830599999996,
+                    "modelName": "gpt-6-astra",
+                    "totalTokens": 77737541
+                  }
+                ],
+                "outputTokens": 101792,
+                "inputTokens": 77635749,
+                "date": "2026-10-26",
+                "totalTokens": 77737541,
+                "totalCost": 201.49830599999996,
+                "cacheReadTokens": 76687872,
+                "reasoningTokens": 28285
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6-astra"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 65.83910800000001,
+                    "modelName": "gpt-6-astra",
+                    "totalTokens": 17436156
+                  }
+                ],
+                "outputTokens": 28650,
+                "inputTokens": 17407506,
+                "date": "2026-10-27",
+                "totalTokens": 17436156,
+                "totalCost": 65.83910800000001,
+                "cacheReadTokens": 16717312,
+                "reasoningTokens": 9828
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6-astra",
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 2.807828,
+                    "modelName": "gpt-6-astra",
+                    "totalTokens": 267125
+                  },
+                  {
+                    "cost": 0.1455904,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 288630
+                  }
+                ],
+                "outputTokens": 5245,
+                "inputTokens": 550510,
+                "date": "2026-10-28",
+                "totalTokens": 555755,
+                "totalCost": 2.9534184000000003,
+                "cacheReadTokens": 396672,
+                "reasoningTokens": 97
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 16.8916928,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 41761027
+                  }
+                ],
+                "outputTokens": 173272,
+                "inputTokens": 41587755,
+                "date": "2026-11-02",
+                "totalTokens": 41761027,
+                "totalCost": 16.8916928,
+                "cacheReadTokens": 40860800,
+                "reasoningTokens": 41009
+              }
+            ],
+            "modelBreakdowns": [
+              {
+                "cost": 288.90399399999995,
+                "modelName": "gpt-6-astra",
+                "totalTokens": 99735514
+              },
+              {
+                "cost": 17.0372832,
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 42049657
+              }
+            ],
+            "name": "report-creation-ts",
+            "totalTokens": 141785171,
+            "path": "/Users/macbook/Projects/University/report-creation-ts"
+          }
+        ],
+        "totalTokens": 141785171,
+        "totalCost": 305.94127719999994,
+        "daily": [
+          {
+            "modelsUsed": [
+              "gpt-6-astra"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6-astra",
+                "totalTokens": 4167700,
+                "cost": 16.296288
+              }
+            ],
+            "outputTokens": 18809,
+            "inputTokens": 4148891,
+            "date": "2026-10-15",
+            "totalTokens": 4167700,
+            "totalCost": 16.296288,
+            "cacheReadTokens": 3809024,
+            "reasoningTokens": 877
+          },
+          {
+            "modelsUsed": [
+              "gpt-6-astra"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6-astra",
+                "totalTokens": 126992,
+                "cost": 2.4624639999999998
+              }
+            ],
+            "outputTokens": 4332,
+            "inputTokens": 122660,
+            "date": "2026-10-21",
+            "totalTokens": 126992,
+            "totalCost": 2.4624639999999998,
+            "cacheReadTokens": 23552
+          },
+          {
+            "modelsUsed": [
+              "gpt-6-astra"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6-astra",
+                "totalTokens": 77737541,
+                "cost": 201.49830599999996
+              }
+            ],
+            "outputTokens": 101792,
+            "inputTokens": 77635749,
+            "date": "2026-10-26",
+            "totalTokens": 77737541,
+            "totalCost": 201.49830599999996,
+            "cacheReadTokens": 76687872,
+            "reasoningTokens": 28285
+          },
+          {
+            "modelsUsed": [
+              "gpt-6-astra"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6-astra",
+                "totalTokens": 17436156,
+                "cost": 65.83910800000001
+              }
+            ],
+            "outputTokens": 28650,
+            "inputTokens": 17407506,
+            "date": "2026-10-27",
+            "totalTokens": 17436156,
+            "totalCost": 65.83910800000001,
+            "cacheReadTokens": 16717312,
+            "reasoningTokens": 9828
+          },
+          {
+            "modelsUsed": [
+              "gpt-6-astra",
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6-astra",
+                "totalTokens": 267125,
+                "cost": 2.807828
+              },
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 288630,
+                "cost": 0.1455904
+              }
+            ],
+            "outputTokens": 5245,
+            "inputTokens": 550510,
+            "date": "2026-10-28",
+            "totalTokens": 555755,
+            "totalCost": 2.9534184000000003,
+            "cacheReadTokens": 396672,
+            "reasoningTokens": 97
+          },
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 41761027,
+                "cost": 16.891692799999994
+              }
+            ],
+            "outputTokens": 173272,
+            "inputTokens": 41587755,
+            "date": "2026-11-02",
+            "totalTokens": 41761027,
+            "totalCost": 16.891692799999994,
+            "cacheReadTokens": 40860800,
+            "reasoningTokens": 41009
+          }
+        ]
+      },
+      {
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "totalTokens": 316188528,
+            "cost": 119.86489959999993
+          }
+        ],
+        "name": "fluks",
+        "path": "/Users/macbook/Projects/fluks",
+        "sources": [
+          {
+            "totalCost": 119.86489959999997,
+            "daily": [
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 0.25673880000000004,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 692356
+                  }
+                ],
+                "outputTokens": 3302,
+                "inputTokens": 689054,
+                "date": "2026-10-20",
+                "totalTokens": 692356,
+                "totalCost": 0.25673880000000004,
+                "cacheReadTokens": 637696,
+                "reasoningTokens": 95
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 4.627821199999999,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 13537208
+                  }
+                ],
+                "outputTokens": 51605,
+                "inputTokens": 13485603,
+                "date": "2026-10-21",
+                "totalTokens": 13537208,
+                "totalCost": 4.627821199999999,
+                "cacheReadTokens": 13159168,
+                "reasoningTokens": 10169
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 78.9419344,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 209863194
+                  }
+                ],
+                "outputTokens": 371928,
+                "inputTokens": 209491266,
+                "date": "2026-10-23",
+                "totalTokens": 209863194,
+                "totalCost": 78.9419344,
+                "cacheReadTokens": 207557248,
+                "reasoningTokens": 139587
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 26.894626399999982,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 70940761
+                  }
+                ],
+                "outputTokens": 188995,
+                "inputTokens": 70751766,
+                "date": "2026-10-24",
+                "totalTokens": 70940761,
+                "totalCost": 26.894626399999982,
+                "cacheReadTokens": 69948416,
+                "reasoningTokens": 67472
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 5.357706000000002,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 11284364
+                  }
+                ],
+                "outputTokens": 14303,
+                "inputTokens": 11270061,
+                "date": "2026-10-25",
+                "totalTokens": 11284364,
+                "totalCost": 5.357706000000002,
+                "cacheReadTokens": 11214720,
+                "reasoningTokens": 5495
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 3.7860728000000003,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 9870645
+                  }
+                ],
+                "outputTokens": 13961,
+                "inputTokens": 9856684,
+                "date": "2026-11-02",
+                "totalTokens": 9870645,
+                "totalCost": 3.7860728000000003,
+                "cacheReadTokens": 9562112,
+                "reasoningTokens": 1590
+              }
+            ],
+            "modelBreakdowns": [
+              {
+                "cost": 119.86489959999997,
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 316188528
+              }
+            ],
+            "name": "fluks",
+            "totalTokens": 316188528,
+            "path": "/Users/macbook/Projects/fluks"
+          }
+        ],
+        "totalTokens": 316188528,
+        "totalCost": 119.86489959999993,
+        "daily": [
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 692356,
+                "cost": 0.25673880000000004
+              }
+            ],
+            "outputTokens": 3302,
+            "inputTokens": 689054,
+            "date": "2026-10-20",
+            "totalTokens": 692356,
+            "totalCost": 0.25673880000000004,
+            "cacheReadTokens": 637696,
+            "reasoningTokens": 95
+          },
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 13537208,
+                "cost": 4.627821200000001
+              }
+            ],
+            "outputTokens": 51605,
+            "inputTokens": 13485603,
+            "date": "2026-10-21",
+            "totalTokens": 13537208,
+            "totalCost": 4.627821200000001,
+            "cacheReadTokens": 13159168,
+            "reasoningTokens": 10169
+          },
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 209863194,
+                "cost": 78.94193439999994
+              }
+            ],
+            "outputTokens": 371928,
+            "inputTokens": 209491266,
+            "date": "2026-10-23",
+            "totalTokens": 209863194,
+            "totalCost": 78.94193439999994,
+            "cacheReadTokens": 207557248,
+            "reasoningTokens": 139587
+          },
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 70940761,
+                "cost": 26.894626399999982
+              }
+            ],
+            "outputTokens": 188995,
+            "inputTokens": 70751766,
+            "date": "2026-10-24",
+            "totalTokens": 70940761,
+            "totalCost": 26.894626399999982,
+            "cacheReadTokens": 69948416,
+            "reasoningTokens": 67472
+          },
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 11284364,
+                "cost": 5.357706000000002
+              }
+            ],
+            "outputTokens": 14303,
+            "inputTokens": 11270061,
+            "date": "2026-10-25",
+            "totalTokens": 11284364,
+            "totalCost": 5.357706000000002,
+            "cacheReadTokens": 11214720,
+            "reasoningTokens": 5495
+          },
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 9870645,
+                "cost": 3.7860728000000003
+              }
+            ],
+            "outputTokens": 13961,
+            "inputTokens": 9856684,
+            "date": "2026-11-02",
+            "totalTokens": 9870645,
+            "totalCost": 3.7860728000000003,
+            "cacheReadTokens": 9562112,
+            "reasoningTokens": 1590
+          }
+        ]
+      },
+      {
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6-astra",
+            "totalTokens": 5278810,
+            "cost": 18.740952
+          },
+          {
+            "modelName": "gpt-6.1-sol",
+            "totalTokens": 13226271,
+            "cost": 1.8726156000000005
+          }
+        ],
+        "name": "video-creation",
+        "path": "/Users/macbook/Projects/video-creation",
+        "sources": [
+          {
+            "totalCost": 20.613567600000003,
+            "daily": [
+              {
+                "modelsUsed": [
+                  "gpt-6-astra"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 18.740952000000004,
+                    "modelName": "gpt-6-astra",
+                    "totalTokens": 5278810
+                  }
+                ],
+                "outputTokens": 33785,
+                "inputTokens": 5245025,
+                "date": "2026-10-26",
+                "totalTokens": 5278810,
+                "totalCost": 18.740952000000004,
+                "cacheReadTokens": 4974336,
+                "reasoningTokens": 6254
+              },
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 1.8726156000000005,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 13226271
+                  }
+                ],
+                "outputTokens": 21986,
+                "inputTokens": 13204285,
+                "date": "2026-10-28",
+                "totalTokens": 13226271,
+                "totalCost": 1.8726156000000005,
+                "cacheReadTokens": 13029376,
+                "reasoningTokens": 2827
+              }
+            ],
+            "modelBreakdowns": [
+              {
+                "cost": 18.740952000000004,
+                "modelName": "gpt-6-astra",
+                "totalTokens": 5278810
+              },
+              {
+                "cost": 1.8726156000000005,
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 13226271
+              }
+            ],
+            "name": "video-creation",
+            "totalTokens": 18505081,
+            "path": "/Users/macbook/Projects/video-creation"
+          }
+        ],
+        "totalTokens": 18505081,
+        "totalCost": 20.6135676,
+        "daily": [
+          {
+            "modelsUsed": [
+              "gpt-6-astra"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6-astra",
+                "totalTokens": 5278810,
+                "cost": 18.740952
+              }
+            ],
+            "outputTokens": 33785,
+            "inputTokens": 5245025,
+            "date": "2026-10-26",
+            "totalTokens": 5278810,
+            "totalCost": 18.740952,
+            "cacheReadTokens": 4974336,
+            "reasoningTokens": 6254
+          },
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 13226271,
+                "cost": 1.8726156000000005
+              }
+            ],
+            "outputTokens": 21986,
+            "inputTokens": 13204285,
+            "date": "2026-10-28",
+            "totalTokens": 13226271,
+            "totalCost": 1.8726156000000005,
+            "cacheReadTokens": 13029376,
+            "reasoningTokens": 2827
+          }
+        ]
+      },
+      {
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6-astra",
+            "totalTokens": 2586797,
+            "cost": 6.546099999999999
+          }
+        ],
+        "name": "Check JSTOR PDF download",
+        "path": "/Users/macbook/Documents/Codex/2026-10-26/can-x20",
+        "sources": [
+          {
+            "totalCost": 6.546099999999999,
+            "daily": [
+              {
+                "modelsUsed": [
+                  "gpt-6-astra"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 6.546099999999999,
+                    "modelName": "gpt-6-astra",
+                    "totalTokens": 2586797
+                  }
+                ],
+                "outputTokens": 6403,
+                "inputTokens": 2580394,
+                "date": "2026-10-26",
+                "totalTokens": 2586797,
+                "totalCost": 6.546099999999999,
+                "cacheReadTokens": 2487552,
+                "reasoningTokens": 3687
+              }
+            ],
+            "modelBreakdowns": [
+              {
+                "cost": 6.546099999999999,
+                "modelName": "gpt-6-astra",
+                "totalTokens": 2586797
+              }
+            ],
+            "name": "can-x20",
+            "totalTokens": 2586797,
+            "path": "/Users/macbook/Documents/Codex/2026-10-26/can-x20"
+          }
+        ],
+        "totalTokens": 2586797,
+        "totalCost": 6.546099999999999,
+        "daily": [
+          {
+            "modelsUsed": [
+              "gpt-6-astra"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6-astra",
+                "totalTokens": 2586797,
+                "cost": 6.546099999999999
+              }
+            ],
+            "outputTokens": 6403,
+            "inputTokens": 2580394,
+            "date": "2026-10-26",
+            "totalTokens": 2586797,
+            "totalCost": 6.546099999999999,
+            "cacheReadTokens": 2487552,
+            "reasoningTokens": 3687
+          }
+        ]
+      },
+      {
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "totalTokens": 542330,
+            "cost": 0.17018159999999996
+          }
+        ],
+        "name": "20261029-194720-TL-08-1",
+        "path": "/Users/macbook/kmp-loop/worktrees/POS-Terminal-Android/20261029-194720-TL-08-1",
+        "sources": [
+          {
+            "totalCost": 0.17018159999999996,
+            "daily": [
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 0.17018159999999996,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 542330
+                  }
+                ],
+                "outputTokens": 3399,
+                "inputTokens": 538931,
+                "date": "2026-10-29",
+                "totalTokens": 542330,
+                "totalCost": 0.17018159999999996,
+                "cacheReadTokens": 495616,
+                "reasoningTokens": 148
+              }
+            ],
+            "modelBreakdowns": [
+              {
+                "cost": 0.17018159999999996,
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 542330
+              }
+            ],
+            "name": "20261029-194720-TL-08-1",
+            "totalTokens": 542330,
+            "path": "/Users/macbook/kmp-loop/worktrees/POS-Terminal-Android/20261029-194720-TL-08-1"
+          }
+        ],
+        "totalTokens": 542330,
+        "totalCost": 0.17018159999999996,
+        "daily": [
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 542330,
+                "cost": 0.17018159999999996
+              }
+            ],
+            "outputTokens": 3399,
+            "inputTokens": 538931,
+            "date": "2026-10-29",
+            "totalTokens": 542330,
+            "totalCost": 0.17018159999999996,
+            "cacheReadTokens": 495616,
+            "reasoningTokens": 148
+          }
+        ]
+      },
+      {
+        "modelBreakdowns": [
+          {
+            "modelName": "gpt-6.1-sol",
+            "totalTokens": 79018,
+            "cost": 0.035960799999999994
+          }
+        ],
+        "name": "fluks",
+        "path": "/Users/macbook/Projects/fluks/POS-Terminal-Android",
+        "sources": [
+          {
+            "totalCost": 0.0359608,
+            "daily": [
+              {
+                "modelsUsed": [
+                  "gpt-6.1-sol"
+                ],
+                "modelBreakdowns": [
+                  {
+                    "cost": 0.0359608,
+                    "modelName": "gpt-6.1-sol",
+                    "totalTokens": 79018
+                  }
+                ],
+                "outputTokens": 275,
+                "inputTokens": 78743,
+                "date": "2026-10-29",
+                "totalTokens": 79018,
+                "totalCost": 0.0359608,
+                "cacheReadTokens": 65408
+              }
+            ],
+            "modelBreakdowns": [
+              {
+                "cost": 0.0359608,
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 79018
+              }
+            ],
+            "name": "kmp-compliance-loop",
+            "totalTokens": 79018,
+            "path": "/Users/macbook/Projects/fluks/worktrees/kmp-compliance-loop"
+          }
+        ],
+        "totalTokens": 79018,
+        "totalCost": 0.035960799999999994,
+        "daily": [
+          {
+            "modelsUsed": [
+              "gpt-6.1-sol"
+            ],
+            "modelBreakdowns": [
+              {
+                "modelName": "gpt-6.1-sol",
+                "totalTokens": 79018,
+                "cost": 0.035960799999999994
+              }
+            ],
+            "outputTokens": 275,
+            "inputTokens": 78743,
+            "date": "2026-10-29",
+            "totalTokens": 79018,
+            "totalCost": 0.035960799999999994,
+            "cacheReadTokens": 65408
+          }
+        ]
+      }
+    ],
+    "currencyCode": "USD",
+    "totals": {
+      "outputTokens": 3400038,
+      "inputTokens": 2100170725,
+      "coverage": {
+        "unmetered": 4,
+        "estimated": 0,
+        "priced": 627,
+        "unpriced": 1
+      },
+      "totalTokens": 2103570763,
+      "totalCost": 1623.0253866,
+      "cacheReadTokens": 2082395136,
+      "reasoningTokens": 1287556,
+      "provenance": "listPriceEstimate"
+    },
+    "last30DaysCostUSD": 1623.0253866
+  }
+}

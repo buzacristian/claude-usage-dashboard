@@ -1,0 +1,110 @@
+# Claude usage dashboard
+
+Local account management and usage dashboard at http://127.0.0.1:8080.
+
+## Services and startup
+
+Docker Compose runs `web` (127.0.0.1:8080), `collector` (60-second polling), and `rotation` (60-second account selection). All use restart policies, health checks, a read-only root filesystem, and the dedicated private data folder `~/.local/share/claude-usage-dashboard/docker-data`. Accounts remain in the native Claude Swap registry and macOS Keychain. The containers do not mount the home directory or Docker socket.
+
+One Mac integration remains native: `com.fluks.claude-pool-bridge` on 127.0.0.1:8082 performs fixed account/CLI operations and browser sign-in. The bridge requires a bearer secret, mounted read-only into the containers. It exposes no generic command executor and returns no credential values.
+
+Docker Desktop is configured to start at login. `com.fluks.claude-pool-docker` waits for Docker and starts the stack. The old native web/rotation LaunchAgents were unloaded and backed up under `~/.local/share/claude-usage-dashboard/docker/migration-backup` so a second rotation worker will not start at login. A real logout/reboot has not been performed; crash recovery and a full stack restart were tested.
+
+The interface uses React 19, HeroUI 3, Lucide, and Recharts. Production assets are built inside the multi-stage Docker image; there are no external font or CDN dependencies. The approved visual reference is the compact dark HeroUI CRM template.
+
+## Data and limitations
+
+The server reads Claude Swap's account quotas, CodexBar's local cost history, and the transcript activity scan once a minute.
+
+**Quota checks have one owner.** Anthropic allows roughly 30 usage-endpoint checks per hour per account. Until 2026-11-03 the `com.fluks.codexbar-dashboard` service (`codexbar serve` on :8081, 60-second refresh) started a Claude CLI usage probe on the active pool account every minute. That used up the active account's allowance after about 30 minutes, so Claude Swap got HTTP 429, showed stale readings, and rotation failed over (`active-usage-unknown`) from a usable Max account. The service is now unloaded and disabled (`launchctl disable gui/$(id -u)/com.fluks.codexbar-dashboard`); the quota trend is recorded from Claude Swap readings. Do not re-enable it, or any other per-minute usage poller, alongside Claude Swap. Stopping it did not end the 429s: claude3 was blocked again at 19:12 UTC the same day while Claude Swap was checking it only about 12 times an hour, so another cause remains unidentified. Plain and worker-flag `claude -p` sessions made no usage call in a short test. `codexbar cost` reads only local files and is still used. Browsers refresh the local response every 15 seconds; opening multiple tabs does not multiply upstream polling. CodexBar obtains account quotas from `cswap list --json`.
+
+- Plan quotas are per account. The source timestamp appears on every account card.
+- Token and model histories come from local Claude session logs. With **All accounts** the totals are CodexBar's. Choosing one account uses `activity.py` (run by the native bridge), which scans `~/.claude/projects` incrementally, removes duplicate messages and attributes each pool CLI session to the organization in its `session-owner` record. Claude Desktop sessions and CLI use from before the pool have no such record and are listed as **Not linked**. A per-account API equivalent splits CodexBar's per-day model estimate by token share.
+- The period selector also offers **Today** and **Yesterday**; those show hourly charts in local time.
+- A quota reading older than 20 minutes is marked **Reading delayed**, with the reason from Claude Swap's cache (for example HTTP 429: Anthropic is rate-limiting usage checks for that account, often because many Claude Code sessions on it share the same allowance). The old percentage is shown with its reading time, never as current.
+- API equivalent is an estimate at model list prices, not the subscription charge or extra-usage invoice.
+- Token activity includes repeated prompt-cache reads. Cache read share is `cache reads / (new input + cache writes + cache reads)`, not an independently measured hit rate or dollar saving.
+- The date selector changes history summaries, daily charts, model mix, and token composition. It does not change current plan quotas.
+- Daily gaps are labeled as no recorded activity, rather than confirmed zero usage.
+- Quota trends begin when this dashboard starts collecting readings. Cached source readings do not create new historical points. Readings are grouped into five-minute buckets and retained for 30 days.
+- Switch events come from the automatic rotation service's JSON log and successful manual switches made through this dashboard. No past events are invented; external manual switches are not inferred.
+- A backend failure leaves last successful data visible and shows an error. No credential values are served to the browser.
+
+## Restart and rebuild
+
+From this project directory:
+
+```sh
+docker compose up -d --wait
+docker compose restart
+docker compose ps
+```
+
+After source changes:
+
+```sh
+docker compose build web
+docker compose up -d --wait --wait-timeout 210
+```
+
+Native integrations can be restarted with:
+
+```sh
+launchctl kickstart -k gui/$(id -u)/com.fluks.claude-pool-bridge
+```
+
+Service logs: `docker compose logs --tail 50`; native logs use the service labels in `~/Library/Logs`. Do not publish the private `.env`, bridge-token file, registry, or Keychain contents.
+
+## Account management
+
+Use **Connect account** to start Claude's official browser sign-in flow. The server pauses automatic rotation, runs the unmodified `claude auth login --claudeai` with `CLAUDE_CONFIG_DIR=~/.claude-cli-pool`, and saves the completed login with `cswap add`. There is a five-minute sign-in timeout and a cancellation control. Passwords and tokens are never entered into the dashboard. Login output is not logged or returned raw. If the browser does not open automatically, an official Claude authorization link appears when the CLI supplies one.
+
+Use **Manage account** on a card to rename it, enable or disable it for rotation, refresh its sign-in, or remove the saved login. Card-level **Switch to account** changes the isolated Claude Code pool login. Running sessions can take approximately 30 seconds to observe it. Removing a saved login requires a confirmation dialog; it does not delete the Claude account or cancel its subscription. Claude Swap may refuse removal while an account is in use.
+
+Management operations are serialized. They use fixed subprocess argument arrays rather than shell commands, and modifying HTTP requests require the exact local Origin, allowed Host, and a per-server random anti-CSRF token. A foreign account cannot overwrite an existing slot during reauthentication. Automatic rotation resumes after each operation, including failures; a pause marker also restores it after a dashboard service restart. Source credential storage remains owned by Claude Code and Claude Swap.
+
+Tests: `/Users/macbook/.local/share/uv/tools/claude-swap/bin/python -m unittest discover -s /Users/macbook/Projects/claude-usage-dashboard -p 'test_*.py' -v`.
+
+## Desktop / CLI pool separation
+
+Claude Desktop keeps its own account. The rotating Terminal pool uses `~/.claude-cli-pool` for account identity and credentials. Historical projects, skills, commands, agents, rules, and memory are shared through symlinks where available. Global settings are copied, with credential overrides removed; the original default login is not copied.
+
+- `claude-pool`: starts the unmodified Claude CLI with the isolated config directory, removing inherited credential overrides. Sessions also record their quota-check calls (see "Quota-check log").
+- `cswap-pool`: runs Claude Swap through `pool_launcher.py`. The adapter scopes its hard-coded OAuth write/delete and managed-key cleanup targets to the CLI pool, in process only. The installed package is unchanged.
+- New interactive Zsh terminals define `claude` and `cswap` functions that call these launchers. Already-open terminals can use the explicit `claude-pool` / `cswap-pool` commands immediately.
+- Dashboard actions, CodexBar account reads, onboarding, and the automatic rotation service all use the pool launcher.
+- The adapter refuses releases other than the verified Claude Swap 0.29.0. Review and retest the credential routing before upgrading.
+- Pool account backups remain in Claude Swap's existing account registry. Do not use the original absolute `~/.local/bin/cswap` for account switching: that bypasses isolation. Use `cswap-pool` instead.
+- Connect each account through the dashboard and choose its subscription plan. Max has priority 100 and Ultra priority 0. `priority-consume-first` prefers eligible Max accounts and uses Ultra as fallback. The 90% switch line applies to the 5-hour window; the weekly windows switch at 98% (`autoswitch.weeklyThreshold`, set 2026-11-08) so an account whose week resets soon is used up instead of left at 90%. Within a priority tier the account with the earliest weekly reset is used first.
+- Desktop and CLI still consume the same subscription quota whenever they use the same Ultra account.
+
+Verification covers isolated OAuth writes, deletion after fallback, managed-key cleanup, file fallback, inherited credential overrides, and Max/Ultra priority assignment. Actual browser authorizations require the account owner.
+
+## Quota-check log
+
+`claude-pool` starts each session with `--debug=fetchUtilization`, so its log in `~/.claude-cli-pool/usage-calls/` holds only that session's `/api/oauth/usage` lines. A session that makes no call writes no file, and logs older than 30 days are removed at the next launch. Subcommands such as `mcp` or `auth` are not logged, and a caller's own debug flags take precedence. Sessions started before this change, and Claude Desktop, are not covered.
+
+`python3 usage_calls.py [hours]` prints the calls per hour beside Claude Swap's 429s and switches, and counts the session calls that reached the account in the hour before each 429. Zero before a block rules out logged pool sessions; it does not rule out another client on that account.
+
+Do not test with `/usage` on an account in use. On 2026-11-04 one such read on claude3 started an hour's block, and Claude Swap received the same deadline within a second: the block applies to the account, whichever client asks. A failover can follow. `usage_calls.py` makes no requests.
+
+## Blocked usage checks
+
+A usage-check 429 does not mean the account is out of quota: claude3 kept answering model calls while its check was blocked. Claude Swap 0.29.0 can only read the usage endpoint, so it froze the reading (4% and 66% against a real 37% and 70% on 2026-11-04), then after 2 hours treated the account as unknown, failed over and would not move back.
+
+`pool_launcher.py` now installs `live_usage.py`. When the endpoint answers 429, it records the deadline in `~/.claude-cli-pool/usage-blocks.json` and reads the 5-hour and 7-day windows from the `rate_limit_event` of one real Claude Code turn (Haiku, no tools, about $0.0002). Until the deadline plus Claude Swap's 15-minute margin it does not call the endpoint at all, so it cannot extend the block. In the log: `Live usage for account N (usage check blocked): 5h X%, 7d Y%`.
+
+- While blocked there is no Fable row or extra-usage spend, because the event does not report them. This would matter only if `autoswitch.model` were set.
+- If the live read fails, the older fallback applies: the last reading stays usable for up to 5 hours or until its next 5-hour reset, and rotation may still move onto it. That reading is frozen and can understate use (upstream #208).
+- The cause of the blocks is still open. The endpoint re-blocked claude3 for a fresh hour at 12:23 on 2026-11-04, 15 minutes after the previous block lapsed. See upstream realiti4/claude-swap#220.
+- Tests: `python -m unittest test_pool test_live_usage` with Claude Swap's Python. Neither makes network calls.
+
+Only the Docker `rotation` worker rotates. Do not also run `cswap auto`: a launch agent that did so was removed on 2026-11-04 (its plist is in `docker/migration-backup`).
+
+## Model analytics and further metrics
+
+Usage analytics includes a stacked daily model timeline and a model table (tokens, share, active days, estimated API-equivalent cost). The 7/14/30-day selector applies to both. Raw model identifiers remain available on hover. These are local recorded totals, not provider billing records, and include repeated cache reads.
+
+Already collected: daily aggregate input/output/cache-write/cache-read tokens, model/day totals and estimates, per-account quota/reset readings, sample timestamps, and recorded switch timestamps/from/to/reasons. Rotation JSONL additionally records operational decisions such as no switch, cooldown, and errors.
+
+Not currently collected: request latency/count, tool calls, retries, project/session grouping, and per-model input/output/cache splits. Project/session grouping may be available from the local scanner but is not requested by this collector. Reliable account-level token attribution needs account identity recorded with requests; shared transcript history does not supply that guarantee. API-equivalent estimates are not subscription charges.

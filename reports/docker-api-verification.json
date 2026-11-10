@@ -1,0 +1,7 @@
+{
+  "idempotentRenameThroughDockerBridge": true,
+  "foreignOriginRejected": true,
+  "invalidSlotRejected": true,
+  "accountsPreserved": true,
+  "upstreamErrors": {}
+}

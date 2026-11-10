@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dashboard-version" content="__UI_VERSION__">
+<title>Claude Pool · Account overview</title>
+<link rel="stylesheet" href="/style.css?v=__UI_VERSION__"><script src="/app.js?v=__UI_VERSION__" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#overview">Skip to dashboard</a>
+<aside class="sidebar">
+<a class="brand" href="/" aria-label="Claude Pool home"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3" y="3" width="16" height="16" rx="5" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="16" height="16" rx="5" fill="currentColor"/></svg><span>Claude Pool</span></a>
+<div class="workspace-label"><span class="workspace-avatar">P</span><span>Personal workspace<small>Account management</small></span></div>
+<nav aria-label="Dashboard navigation">
+<a class="nav active" href="#overview" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Overview</span></a>
+<a class="nav" href="#accounts"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6m2 4a6 6 0 0 1 2 4v2"/></svg><span>Accounts</span><span id="nav-account-count" class="nav-count">—</span></a>
+<a class="nav" href="#analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h17M8 15l4-6 4 3 5-7"/></svg><span>Usage analytics</span></a>
+<a class="nav" href="#models"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span>Models & cache</span></a>
+<a class="nav" href="#switches"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg><span>Switch history</span></a>
+</nav>
+<div class="sidebar-bottom"><span class="local-label"><span class="status-dot"></span>Local to this Mac</span><p>Claude Swap + CodexBar</p><span class="privacy-note">Your account data stays here.</span></div>
+</aside>
+<main id="overview" tabindex="-1">
+<header class="page-header"><div><h1>Account overview</h1><p class="subtitle">Your Claude accounts, quotas, and activity in one place.</p></div><div class="header-actions"><span id="status" role="status">Connecting…</span><button id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></svg>Refresh</button></div></header>
+<div id="notice" class="notice" role="status" hidden></div><div id="action-message" class="action-message" role="status" hidden></div>
+<section id="login-panel" class="login-panel" hidden aria-live="polite"></section>
+<div class="routing-strip"><div class="routing-main"><span class="route-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h7m-4-4 4 4-4 4m5-4h4a4 4 0 0 0 4-4V4m-4 8a4 4 0 0 1 4 4v4"/></svg></span><div><strong>Max first. Ultra when you need it.</strong><p id="routing-detail">Loading the active account…</p></div></div><details class="routing-help"><summary>How rotation works</summary><p>Claude Swap prefers your Max accounts and uses Ultra as fallback. It checks five-hour and weekly usage and switches near the configured limit. Claude Desktop keeps its own login.</p></details></div>
+<section id="accounts" aria-labelledby="accounts-title">
+<div class="section-heading"><div><h2 id="accounts-title">Connected accounts <span id="account-count" class="badge">—</span></h2><p class="section-description">Compare quota usage and manage each saved login.</p></div><button id="connect-account" class="primary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Connect account</button></div>
+<div class="accounts-surface"><table class="account-table"><thead><tr><th scope="col">Account</th><th scope="col">Five-hour usage</th><th scope="col">Weekly usage</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Account actions</span></th></tr></thead><tbody id="account-cards"><tr><td colspan="5">Loading saved accounts…</td></tr></tbody></table></div>
+</section>
+<section id="analytics" class="analytics-section" aria-labelledby="analytics-title">
+<div class="analysis-heading"><div><h2 id="analytics-title">Usage analytics</h2><p class="section-description">Combined local activity across your Claude accounts.</p></div><label class="range-label">Period<select id="range" aria-label="History period"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30" selected>Last 30 days</option></select></label></div>
+<div id="metrics" class="metric-grid" aria-label="Usage summary"></div>
+<section id="activity" class="panel activity-panel" aria-labelledby="activity-title"><div class="panel-top"><div><h3 id="activity-title">Daily activity</h3><p class="muted" id="chart-subtitle">Token activity from local Claude sessions</p></div><div class="segmented" role="group" aria-label="Chart metric"><button data-mode="tokens" class="selected" aria-pressed="true">Tokens</button><button data-mode="output" aria-pressed="false">Output</button><button data-mode="cost" aria-pressed="false">API equivalent</button></div></div><div class="chart-scroll"><div id="activity-chart" class="chart-area"></div></div><div id="chart-legend" class="legend"></div><details class="daily-details"><summary>View daily figures</summary><div id="daily-table" class="table-wrap"></div></details><p class="panel-note">Includes repeated cache reads. API equivalent estimates list-price cost; it is not your subscription bill.</p></section>
+<div id="models" class="split-grid"><section class="panel" aria-labelledby="models-title"><div class="panel-top"><div><h3 id="models-title">Model usage</h3><p class="muted">Share of token activity in this period</p></div></div><div id="model-list"></div></section><section class="panel" aria-labelledby="cache-title"><div class="panel-top"><div><h3 id="cache-title">Token breakdown</h3><p class="muted">Input, output, and prompt caching</p></div></div><div id="token-mix"></div></section></div>
+<div class="split-grid bottom-grid"><section class="panel" aria-labelledby="quota-title"><div class="panel-top"><div><h3 id="quota-title">Weekly quota trend</h3><p class="muted">Readings recorded on this Mac</p></div></div><div id="quota-chart" class="chart-area small"></div></section><section class="panel" id="switches" aria-labelledby="switch-title"><div class="panel-top"><div><h3 id="switch-title">Recent switches <span class="badge" id="event-count">0</span></h3><p class="muted">Account changes reported by the rotation service</p></div></div><div id="event-list"></div></section></div>
+</section>
+<footer><span>Private dashboard · localhost</span><span id="history-coverage"></span></footer>
+</main>
+<dialog id="account-dialog" aria-labelledby="account-dialog-title"><div class="dialog-top"><h2 id="account-dialog-title">Connect account</h2><button id="close-account-dialog" class="icon-button" aria-label="Close account dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="account-dialog-content"></div></dialog>
+<dialog id="remove-dialog" aria-labelledby="remove-dialog-title"><h2 id="remove-dialog-title">Remove saved login?</h2><p id="remove-description"></p><p class="dialog-help">This removes the saved login from Claude Swap. It does not delete the Claude account or cancel its subscription.</p><div class="dialog-buttons"><button id="cancel-remove">Keep account</button><button id="confirm-remove" class="danger">Remove saved login</button></div></dialog>
+</body></html>

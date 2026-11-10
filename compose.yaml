@@ -1,0 +1,54 @@
+name: claude-pool
+x-common: &common
+  image: claude-pool:local
+  init: true
+  restart: unless-stopped
+  user: "${LOCAL_UID:-501}:${LOCAL_GID:-20}"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp]
+  environment: &environment
+    CLAUDE_POOL_BRIDGE_URL: http://host.docker.internal:8082
+    CLAUDE_POOL_BRIDGE_TOKEN_FILE: /run/secrets/bridge_token
+  secrets: [bridge_token]
+  volumes:
+    - ${CLAUDE_POOL_DATA_PATH:?Set the private data path in .env}:/data
+  logging:
+    driver: json-file
+    options:
+      max-size: 5m
+      max-file: "3"
+  healthcheck: &health
+    interval: 30s
+    timeout: 8s
+    retries: 3
+    start_period: 150s
+services:
+  web:
+    <<: *common
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, docker_health.py, web]
+  collector:
+    <<: *common
+    command: [python, workers.py, collector]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, docker_health.py, collector]
+  rotation:
+    <<: *common
+    command: [python, workers.py, rotation]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, docker_health.py, rotation]
+secrets:
+  bridge_token:
+    file: ${CLAUDE_POOL_BRIDGE_TOKEN_PATH:?Set the private bridge-token path in .env}
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.252.83.0/28

@@ -1,0 +1,34 @@
+{
+  "originalAccount": "claude@fluks.md",
+  "firstReply": "READY",
+  "liveProcessPID": 87225,
+  "manualSwitches": [
+    {
+      "slot": 1,
+      "email": "claude3@fluks.md",
+      "identityVerified": true
+    },
+    {
+      "slot": 2,
+      "email": "claude2@fluks.md",
+      "identityVerified": true
+    }
+  ],
+  "automaticTest": {
+    "from": "claude3@fluks.md",
+    "selected": "claude@fluks.md",
+    "events": [
+      {
+        "event": "poll"
+      },
+      {
+        "event": "switch"
+      }
+    ]
+  },
+  "processStillRunning": true,
+  "secondReply": "cedar-lantern-4827",
+  "contextRetained": true,
+  "restoredAccount": "claude@fluks.md",
+  "rotationRunning": true
+}

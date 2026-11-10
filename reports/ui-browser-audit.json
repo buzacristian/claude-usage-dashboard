@@ -1,0 +1,968 @@
+{
+  "accountRowHeights": [
+    116,
+    116,
+    115.5
+  ],
+  "cellPadding": "20px",
+  "emptyButtons": 0,
+  "headingLevels": [
+    {
+      "tag": "H1",
+      "text": "Account overview"
+    },
+    {
+      "tag": "H2",
+      "text": "Connected accounts 3"
+    },
+    {
+      "tag": "H2",
+      "text": "Usage analytics"
+    },
+    {
+      "tag": "H3",
+      "text": "Daily activity"
+    },
+    {
+      "tag": "H3",
+      "text": "Model usage"
+    },
+    {
+      "tag": "H3",
+      "text": "Token breakdown"
+    },
+    {
+      "tag": "H3",
+      "text": "Weekly quota trend"
+    },
+    {
+      "tag": "H3",
+      "text": "Recent switches 2"
+    },
+    {
+      "tag": "H2",
+      "text": "Connect account"
+    },
+    {
+      "tag": "H2",
+      "text": "Remove saved login?"
+    }
+  ],
+  "mainPadding": "36px 40px 24px",
+  "pageWidth": 1440,
+  "panelPadding": "24px",
+  "textStyles": [
+    {
+      "bg": "rgb(247, 248, 250)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "13px",
+      "text": "Your Claude accounts, quotas, and activity in"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "13px",
+      "text": "Refresh"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Currently using claude@fluks.md. Desktop keep"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "How rotation works"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "Claude Swap prefers your Max accounts and use"
+    },
+    {
+      "bg": "rgb(247, 248, 250)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "13px",
+      "text": "Compare quota usage and manage each saved log"
+    },
+    {
+      "bg": "rgb(167, 68, 38)",
+      "disabled": false,
+      "fg": "rgb(255, 255, 255)",
+      "font": "13px",
+      "text": "Connect account"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "claude3Max \u00b7 preferredclaude3@fluks.mdSession"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "claude3@fluks.md"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Model quotas"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Fable only: 3% usedResets 4d 22h \u00b7 Nov 8, 02:"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "100%usedResets 0h 20m \u00b7 Nov 3, 04:59 PM"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Resets 0h 20m \u00b7 Nov 3, 04:59 PM"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "60%usedResets 4d 22h \u00b7 Nov 8, 02:59 PM"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Resets 4d 22h \u00b7 Nov 8, 02:59 PM"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "Session limitUpdated 6m ago"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Updated 6m ago"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "ManageUse account"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "Manage"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(167, 68, 38)",
+      "font": "12px",
+      "text": "Use account"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "claude2Max \u00b7 preferredclaude2@fluks.mdWeekly "
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "claude2@fluks.md"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Model quotas"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Fable only: 0% usedResets 21h 20m \u00b7 Nov 4, 02"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "0%usedReset time unavailable"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Reset time unavailable"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "100%usedResets 21h 20m \u00b7 Nov 4, 01:59 PM"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Resets 21h 20m \u00b7 Nov 4, 01:59 PM"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "Weekly limitUpdated 7m ago"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Updated 7m ago"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "ManageUse account"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "Manage"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(167, 68, 38)",
+      "font": "12px",
+      "text": "Use account"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "claudeUltra \u00b7 fallbackclaude@fluks.mdActiveMo"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "claude@fluks.md"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Model quotas"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Fable only: 0% usedResets 4d 9h \u00b7 Nov 8, 02:0"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "Not reportedNo reading from Claude"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "No reading from Claude"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "2%usedResets 4d 9h \u00b7 Nov 8, 01:59 AM"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Resets 4d 9h \u00b7 Nov 8, 01:59 AM"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "ActiveUpdated 2m ago"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Updated 2m ago"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "14px",
+      "text": "ManageCurrent"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "Manage"
+    },
+    {
+      "bg": "rgb(252, 248, 245)",
+      "disabled": true,
+      "fg": "rgb(167, 68, 38)",
+      "font": "12px",
+      "text": "Current"
+    },
+    {
+      "bg": "rgb(247, 248, 250)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "13px",
+      "text": "Combined local activity across your Claude ac"
+    },
+    {
+      "bg": "rgb(247, 248, 250)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "PeriodLast 7 daysLast 14 daysLast 30 days"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Tokens generated by Claude each day"
+    },
+    {
+      "bg": "rgb(247, 248, 250)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Tokens"
+    },
+    {
+      "bg": "rgb(32, 37, 45)",
+      "disabled": false,
+      "fg": "rgb(255, 255, 255)",
+      "font": "12px",
+      "text": "Output"
+    },
+    {
+      "bg": "rgb(247, 248, 250)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "API equivalent"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "View daily figures"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-11-03"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "999,975,512"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "4,682,920"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "967,495,469"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$335.60"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-11-02"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,549,226,756"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "5,422,775"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,522,652,222"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$362.62"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-11-01"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "714,721,191"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,462,594"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "705,653,587"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$164.49"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-31"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,650,718,083"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "5,347,360"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,615,616,610"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$384.59"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-30"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2,246,441,322"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "6,762,205"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2,175,747,209"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$651.23"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-29"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,382,180,145"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "4,304,045"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,346,239,569"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$411.40"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-28"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,438,503,312"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "5,032,051"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,390,505,312"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$582.06"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-27"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,565,089,395"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "5,457,069"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,526,042,020"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$517.64"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-26"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2,429,447,041"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "8,362,340"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2,383,201,440"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$689.62"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-25"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2,800,738,844"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "10,561,893"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2,747,291,553"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$869.38"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-24"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,660,897,299"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "7,845,138"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "1,622,920,122"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$498.74"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-23"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "\u2014"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "\u2014"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "\u2014"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "\u2014"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-22"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "\u2014"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "\u2014"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "\u2014"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "\u2014"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2026-10-21"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "636,414,371"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "2,019,914"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "624,731,317"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(32, 37, 45)",
+      "font": "12px",
+      "text": "$169.63"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Includes repeated cache reads. API equivalent"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Share of token activity in this period"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Input, output, and prompt caching"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Cache reads reuse earlier prompts. They count"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Readings recorded on this Mac"
+    },
+    {
+      "bg": "rgb(255, 255, 255)",
+      "disabled": false,
+      "fg": "rgb(98, 107, 121)",
+      "font": "12px",
+      "text": "Account changes reported by the rotation serv"
+    }
+  ],
+  "viewport": [
+    1440,
+    900
+  ],
+  "contrastCheck": {
+    "pairs": 8,
+    "minimumRatio": 5.07,
+    "failures": []
+  }
+}

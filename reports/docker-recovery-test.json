@@ -1,0 +1,25 @@
+{
+  "webCrashRestarted": true,
+  "stackRestartHealthy": true,
+  "before": {
+    "accounts": [
+      "claude2@fluks.md",
+      "claude3@fluks.md",
+      "claude@fluks.md"
+    ],
+    "samples": 28,
+    "events": 3,
+    "historyDays": 28
+  },
+  "after": {
+    "accounts": [
+      "claude2@fluks.md",
+      "claude3@fluks.md",
+      "claude@fluks.md"
+    ],
+    "samples": 28,
+    "events": 3,
+    "historyDays": 28
+  },
+  "unrelatedContainersTouched": false
+}
