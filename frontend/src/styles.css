@@ -260,3 +260,15 @@ footer>span:first-child { display:flex; align-items:center; gap:6px; }
  .dark .stat-value { font-size:23px; }
  .dark .overview-charts { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
 }
+/* Chats view */
+.chat-table td { vertical-align:top; }
+.chat-identity { min-width:220px; max-width:360px; }
+.chat-meta,.chat-reason,.chat-muted { display:block; font-size:12px; color:var(--muted); margin-top:4px; line-height:1.5; }
+.chat-reason { max-width:280px; overflow-wrap:anywhere; }
+.chat-working { font-size:11px; font-weight:550; color:#c9a46a; border:1px solid currentColor; border-radius:6px; padding:0 5px; }
+.chat-badges { display:flex; flex-wrap:wrap; gap:6px; max-width:280px; }
+.chat-number { display:flex; flex-direction:column; gap:3px; font-variant-numeric:tabular-nums; font-size:13px; white-space:nowrap; }
+.chat-number strong { font-weight:600; }
+.chat-number small { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--muted); }
+.stop-copy { display:flex; flex-direction:column; gap:10px; font-size:14px; line-height:1.6; color:var(--muted); margin:0 0 24px; padding-left:18px; list-style:disc; }
+.stop-copy strong { color:var(--foreground); font-weight:600; }

@@ -10,6 +10,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import activity
+import chats
 import server
 server.NATIVE_BRIDGE = True
 
@@ -74,6 +75,11 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({'status': 'ok', 'mode': 'macOS bridge', 'rotation': 'docker worker'})
         elif self.path == '/management':
             self.reply(metadata())
+        elif self.path == '/chats':
+            try:
+                self.reply(chats.snapshot())
+            except (OSError, ValueError, subprocess.SubprocessError):
+                self.reply({'error': 'Chat processes could not be listed; retry from the dashboard.'}, 500)
         else:
             self.reply({'error': 'Unknown bridge operation'}, 404)
 
@@ -98,6 +104,8 @@ class Handler(BaseHTTPRequestHandler):
                 result = server.action(body)
             elif self.path == '/rotation':
                 result = rotate()
+            elif self.path == '/chats/stop':
+                result = chats.stop(body)
             else:
                 self.reply({'error': 'Unknown bridge operation'}, 404)
                 return

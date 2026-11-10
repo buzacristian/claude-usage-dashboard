@@ -7,13 +7,13 @@ import urllib.request
 
 
 def request(operation, body=None, timeout=100):
-    allowed = {'health', 'management', 'accounts', 'cost', 'activity', 'action', 'rotation'}
+    allowed = {'health', 'management', 'accounts', 'cost', 'activity', 'action', 'rotation', 'chats', 'chats/stop'}
     if operation not in allowed:
         raise ValueError('Unsupported native bridge operation')
     token = Path(os.environ['CLAUDE_POOL_BRIDGE_TOKEN_FILE']).read_text().strip()
     base = os.environ['CLAUDE_POOL_BRIDGE_URL'].rstrip('/')
     req = urllib.request.Request(base + '/' + operation,
-        data=json.dumps(body or {}).encode() if operation not in ('health', 'management') else None,
+        data=json.dumps(body or {}).encode() if operation not in ('health', 'management', 'chats') else None,
         headers={'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as response:

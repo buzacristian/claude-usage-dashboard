@@ -101,6 +101,16 @@ A usage-check 429 does not mean the account is out of quota: claude3 kept answer
 
 Only the Docker `rotation` worker rotates. Do not also run `cswap auto`: a launch agent that did so was removed on 2026-11-04 (its plist is in `docker/migration-backup`).
 
+## Chats
+
+The **Chats** view lists the Claude Desktop chats that have a running process on this Mac. The native bridge reads them (`GET /chats`); the containers cannot see Mac processes.
+
+- Each row shows the chat's title, folder, model, process memory (and memory with its tools and shells), CPU, how long the process has run, last activity, and how often the app stopped it today.
+- Claude Desktop stops idle chats under memory pressure or when 10 chat processes are running. It never stops a chat that holds a scheduled (cron) job. **Keep-alive** means the chat holds such a job, confirmed in the app log after its current process started and less than 72 hours ago. **Cron job** lists the jobs; **Has workers** counts its running CLI workers (cli-workers runs whose `owner` is this chat). Workers alone do not protect a chat; the cli-workers mod asks those chats to hold a keep-alive job.
+- Data sources: `ps`, `~/.claude/sessions/<pid>.json` (written by each chat process; used only when its start time matches the process), the chat records in `~/Library/Application Support/Claude/claude-code-sessions`, and the app log `~/Library/Logs/Claude/main.log` and its rotations. Rotated logs are read once; the live log is read only from where the last read stopped.
+- **Stop** asks for confirmation, then the bridge (`POST /chats/stop` with `{"sessionId": "local_…"}`) looks the chat up again in `ps` at that moment. It sends SIGTERM only to a process that runs the Claude Desktop chat binary and carries that chat's Claude Code session id, either as `--resume=<id>` on its command line or in its own pid record. It never takes a process id from the browser, and refuses when there is no match or more than one. Stopping cuts off any turn the chat is running and drops its scheduled jobs; its CLI workers keep running. Reopening the chat in Claude Desktop starts it again.
+- Run `python3 chats.py` for the same list as JSON.
+
 ## Model analytics and further metrics
 
 Usage analytics includes a stacked daily model timeline and a model table (tokens, share, active days, estimated API-equivalent cost). The 7/14/30-day selector applies to both. Raw model identifiers remain available on hover. These are local recorded totals, not provider billing records, and include repeated cache reads.

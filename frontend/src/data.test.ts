@@ -45,3 +45,11 @@ describe('per-account activity',()=>{
  it('builds 24 local hours for one day',()=>{const hours=hoursOf(activityRows(activity,'all',cost,true),'2026-11-03');expect(hours).toHaveLength(24);expect(hours[9].totalTokens).toBe(40);expect(hours[10].totalTokens).toBeUndefined();});
  it('lists every account with shares that add up',()=>{const rows=usageByAccount(activity,[account({organizationUuid:'org-a',alias:'a'}),account({number:2,organizationUuid:'org-b'}),account({number:3,organizationUuid:'org-c'})],'today',cost,new Date(2026,10,3,18));expect(rows.map(r=>[r.id,r.tokens])).toEqual([['org-a',10],['org-b',10],['org-c',0],[UNLINKED,30]]);expect(rows.reduce((s,r)=>s+r.share,0)).toBeCloseTo(100);expect(rows[0].cost).toBeCloseTo(2);});
 });
+import {bytes,duration,sortChats,chatBadges,type Chat} from './data';
+const chat=(changes:Partial<Chat>={}):Chat=>({pid:1,sessionId:'local_a',cliSessionId:'c',title:'Chat',archived:false,rssBytes:100*1024**2,treeRssBytes:120*1024**2,cpu:0,uptimeSeconds:60,startedAt:'2026-11-10T07:00:00Z',crons:[],keptAlive:false,hasWorkers:false,reasons:[],workers:{count:0,busy:0,names:[]},evictions:{today:0,last:null},stoppable:true,...changes});
+describe('chats view',()=>{
+ it('lists kept-alive chats first, then by memory',()=>expect(sortChats([chat({pid:1,rssBytes:900}),chat({pid:2,rssBytes:100,keptAlive:true}),chat({pid:3,rssBytes:500})]).map(c=>c.pid)).toEqual([2,1,3]));
+ it('formats memory and uptime',()=>{expect(bytes(258*1024**2)).toBe('258 MB');expect(bytes(2.5*1024**3)).toBe('2.5 GB');expect(duration(6*86400+12*3600+5)).toBe('6d 12h');expect(duration(5400)).toBe('1h 30m');});
+ it('labels why a chat stays alive',()=>{const labels=chatBadges(chat({keptAlive:true,archived:true,reasons:['Scheduled job c1 (confirmed x)'],crons:[{id:'c1',confirmedAt:'2026-11-10T07:00:00Z',protectsUntil:'2026-11-13T07:00:00Z',protects:true}],workers:{count:2,busy:1,names:['a','b']}})).map(b=>b.label);expect(labels).toEqual(['Keep-alive','Cron job','Has workers 2','Archived']);});
+ it('warns that workers alone do not protect a chat',()=>expect(chatBadges(chat({workers:{count:1,busy:0,names:['a']}}))[0].tip).toMatch(/may still stop/));
+});

@@ -5,7 +5,10 @@ import os
 from pathlib import Path
 import tempfile
 import threading
+import time
 import unittest
+import unittest.mock
+import http.client as http_client_module
 from unittest.mock import patch
 from http.server import ThreadingHTTPServer
 
@@ -88,5 +91,185 @@ class BridgeTests(unittest.TestCase):
     def test_client_rejects_arbitrary_operations(self):
         from bridge_client import request
         with self.assertRaises(ValueError):request('shell',{'command':'whoami'})
+
+
+LOCAL_A='local_aaaaaaaa-0000-4000-8000-000000000001'
+LOCAL_B='local_bbbbbbbb-0000-4000-8000-000000000002'
+CLI_A='11111111-1111-4111-8111-111111111111'
+CLI_B='22222222-2222-4222-8222-222222222222'
+LSTART='Tue Nov 10 07:31:30 2026'
+
+
+class ChatsTests(unittest.TestCase):
+    """Fixtures only: nothing here lists or signals a real process."""
+    def setUp(self):
+        import chats
+        self.chats=chats
+        self.temp=tempfile.TemporaryDirectory();root=Path(self.temp.name)
+        self.paths={'CHAT_CODE':root/'Claude/claude-code','SESSIONS':root/'Claude/claude-code-sessions',
+                    'PID_RECORDS':root/'dot-claude/sessions','LOG_DIR':root/'Logs','RUNS':root/'runs'}
+        for path in self.paths.values():path.mkdir(parents=True)
+        self.patches=[patch.object(chats,k,v) for k,v in self.paths.items()]
+        for item in self.patches:item.start()
+        chats._LOG_CACHE.clear();chats._META_CACHE.clear()
+        self.binary=str(self.paths['CHAT_CODE'])+'/2.1.309/5af865b9901c/claude.app/Contents/MacOS/claude'
+        self.session(LOCAL_A,CLI_A,'Alpha chat');self.session(LOCAL_B,CLI_B,'Beta chat')
+
+    def tearDown(self):
+        for item in self.patches:item.stop()
+        self.chats._LOG_CACHE.clear();self.chats._META_CACHE.clear()
+        self.temp.cleanup()
+
+    def session(self,local,cli,title,**extra):
+        folder=self.paths['SESSIONS']/'acct'/'org';folder.mkdir(parents=True,exist_ok=True)
+        (folder/(local+'.json')).write_text(json.dumps({'sessionId':local,'cliSessionId':cli,'title':title,'cwd':'/tmp/x',
+            'model':'claude-opus-5-5','lastActivityAt':1794296493780,'createdAt':1794295890914,'isArchived':False,**extra}))
+
+    def record(self,pid,cli,local,start=LSTART):
+        (self.paths['PID_RECORDS']/f'{pid}.json').write_text(json.dumps({'pid':pid,'sessionId':cli,'hostSessionId':local,
+            'procStart':start,'status':'idle'}))
+
+    def ps(self,*rows):
+        """rows: (pid, ppid, rss_kb, etime, command)"""
+        return '\n'.join(f'{pid} {ppid} {rss} 1.5 {etime} {LSTART} {command}' for pid,ppid,rss,etime,command in rows)+'\n'
+
+    def chat_cmd(self,extra=''):
+        return f'{self.binary} --output-format stream-json --verbose --input-format stream-json --model=claude-opus-5-5 {extra}'.strip()
+
+    def log(self,text,name='main.log'):
+        (self.paths['LOG_DIR']/name).write_text(text)
+
+    def test_ps_lines_keep_only_desktop_chat_processes(self):
+        text=self.ps((10,1,500,'06-12:14:41',f'/Applications/Claude.app/Contents/Helpers/disclaimer --pgroup -- {self.chat_cmd()}'),
+                     (11,10,116464,'06-12:14:41',self.chat_cmd(f'--resume={CLI_A} --settings {{"a": [1, 2]}}')),
+                     (12,1,9000,'10:00','/Users/me/.local/bin/claude --output-format stream-json -p'),
+                     (13,1,9000,'01:00:24','/Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper --type=utility'))
+        rows=self.chats.parse_ps(text,now=1_000_000)
+        self.assertEqual([r['pid'] for r in rows],[10,11,12,13])
+        chat=[r for r in rows if self.chats.chat_binary(r['command'])]
+        self.assertEqual([r['pid'] for r in chat],[11])
+        self.assertEqual(chat[0]['uptime'],6*86400+12*3600+14*60+41)
+        self.assertEqual(chat[0]['rssBytes'],116464*1024)
+        self.assertEqual(chat[0]['lstart'],LSTART)
+        self.assertEqual(self.chats.parse_etime('10:00'),600);self.assertEqual(self.chats.parse_etime('01:00:24'),3624)
+
+    def test_new_chat_is_identified_by_its_own_pid_record_and_reused_pids_are_ignored(self):
+        self.record(21,CLI_B,LOCAL_B)
+        row=self.chats.parse_ps(self.ps((21,20,1000,'05:00',self.chat_cmd())))[0]
+        self.assertEqual(self.chats.identify(row)['sessionId'],LOCAL_B)
+        self.record(21,CLI_B,LOCAL_B,start='Mon Nov  9 01:00:00 2026')
+        self.assertIsNone(self.chats.identify(row)['sessionId'])
+
+    def test_cron_jobs_count_only_since_process_start_with_the_72_hour_rule(self):
+        now=time.mktime(time.strptime('2026-11-10 12:00:00','%Y-%m-%d %H:%M:%S'))
+        self.log('\n'.join([
+            f'2026-11-10 08:00:00 [info] [CCD] Session {LOCAL_A} cron old1 confirmed (active: 1)',   # before the process started
+            f'2026-11-10 10:00:00 [info] [CCD] Session {LOCAL_A} cron keep1 confirmed (active: 1)',
+            f'2026-11-10 10:05:00 [info] [CCD] Session {LOCAL_A} cron gone1 confirmed (active: 2)',
+            f'2026-11-10 10:06:00 [info] [CCD] Session {LOCAL_A} cron gone1 deleted (active: 1)',
+            f'2026-11-10 10:07:00 [info] [CCD] Session {LOCAL_B} cron other confirmed (active: 1)',
+            f'2026-11-10 10:30:00 [info] [CliGovernor] pressure evicting {LOCAL_B} (idle 136s)',
+            f'2026-11-10 10:31:00 [info] [CliGovernor] at cap=10; evicting {LOCAL_B} (idle 99s) for warm spawn',
+            f'2026-11-10 10:32:00 [info] [CliGovernor] at cap=10; would evict {LOCAL_B} (idle 9s) for user spawn',
+            f'2026-11-09 10:32:00 [info] [CliGovernor] pressure evicting {LOCAL_B} (idle 9s)',
+        ])+'\n')
+        self.record(31,CLI_A,LOCAL_A)
+        text=self.ps((31,30,2000,'03:00:00',self.chat_cmd()))   # started 09:00
+        result=self.chats.snapshot(text,now=now)
+        chat=result['chats'][0]
+        self.assertEqual([j['id'] for j in chat['crons']],['keep1'])
+        self.assertTrue(chat['crons'][0]['protects']);self.assertTrue(chat['keptAlive'])
+        self.assertEqual(result['totals']['evictionsToday'],2)
+        # 73 hours after the confirmation the job no longer protects the chat.
+        later=now+71*3600
+        text=self.ps((31,30,2000,'3-02:00:00',self.chat_cmd()))
+        chat=self.chats.snapshot(text,now=later)['chats'][0]
+        self.assertEqual([j['id'] for j in chat['crons']],['keep1'])
+        self.assertFalse(chat['crons'][0]['protects']);self.assertFalse(chat['keptAlive'])
+
+    def test_evictions_per_chat_and_rotated_log_is_read(self):
+        now=time.mktime(time.strptime('2026-11-10 12:00:00','%Y-%m-%d %H:%M:%S'))
+        self.log(f'2026-11-09 23:00:00 [info] [CliGovernor] pressure evicting {LOCAL_B} (idle 5s)\n','main1.log')
+        self.log(f'2026-11-10 10:30:00 [info] [CliGovernor] pressure evicting {LOCAL_B} (idle 136s)\npartial line without newline')
+        self.record(41,CLI_B,LOCAL_B)
+        chat=self.chats.snapshot(self.ps((41,40,2000,'01:00',self.chat_cmd())),now=now)['chats'][0]
+        self.assertEqual(chat['evictions']['today'],1)
+        self.assertTrue(chat['evictions']['last'].startswith('2026-11-10'))
+        # Appended lines are picked up incrementally.
+        with open(self.paths['LOG_DIR']/'main.log','a') as log:log.write(f'\n2026-11-10 11:00:00 [info] [CliGovernor] pressure evicting {LOCAL_B} (idle 1s)\n')
+        chat=self.chats.snapshot(self.ps((41,40,2000,'01:00',self.chat_cmd())),now=now)['chats'][0]
+        self.assertEqual(chat['evictions']['today'],2)
+
+    def test_live_cli_workers_are_joined_to_their_owner_chat(self):
+        def worker(run,name,owner,alive=True,done=False,busy=False,parent=None):
+            folder=self.paths['RUNS']/run/name;folder.mkdir(parents=True)
+            (folder/'meta.json').write_text(json.dumps({'name':name,'owner':owner,'parent':parent,
+                'supervisor_pid':os.getpid() if alive else 999999999}))
+            (folder/'state.json').write_text(json.dumps({'in_turn':busy}))
+            if done:(folder/'exit.json').write_text('{}')
+        worker('r1','builder',CLI_A,busy=True);worker('r1','reviewer',CLI_A,parent='r1/builder')
+        worker('r1','finished',CLI_A,done=True);worker('r2','dead',CLI_A,alive=False);worker('r2','elsewhere',CLI_B)
+        self.record(51,CLI_A,LOCAL_A)
+        chat=self.chats.snapshot(self.ps((51,50,2000,'01:00',self.chat_cmd())))['chats'][0]
+        self.assertEqual(sorted(chat['workers']['names']),['builder','reviewer'])
+        self.assertEqual(chat['workers']['busy'],1);self.assertTrue(chat['hasWorkers'])
+        self.assertIn('2 CLI workers running',' '.join(chat['reasons']))
+
+    def test_stop_sends_sigterm_to_the_verified_process_only(self):
+        self.record(61,CLI_A,LOCAL_A)
+        text=self.ps((60,1,500,'01:00',f'/Applications/Claude.app/Contents/Helpers/disclaimer --pgroup -- {self.chat_cmd()}'),
+                     (61,60,2000,'01:00',self.chat_cmd()),
+                     (71,1,2000,'01:00',self.chat_cmd(f'--resume={CLI_B}')))
+        kill=unittest.mock.Mock()
+        result=self.chats.stop({'sessionId':LOCAL_A,'pid':71},ps_text=text,kill=kill)
+        kill.assert_called_once_with(61,self.chats.signal.SIGTERM)
+        self.assertEqual(result['stopped']['pid'],61)
+        kill.reset_mock()
+        self.chats.stop({'sessionId':LOCAL_B},ps_text=text,kill=kill)   # by --resume on its command line
+        kill.assert_called_once_with(71,self.chats.signal.SIGTERM)
+
+    def test_stop_refuses_wrong_binary_id_mismatch_and_missing(self):
+        kill=unittest.mock.Mock()
+        cases={
+            'wrong binary':self.ps((81,1,2000,'01:00',f'/Users/me/.local/bin/claude --output-format stream-json --resume={CLI_A} -p')),
+            'id mismatch':self.ps((82,1,2000,'01:00',self.chat_cmd(f'--resume={CLI_A}'))),
+            'missing':self.ps((83,1,2000,'01:00',self.chat_cmd(f'--resume={CLI_B}'))),
+            'app itself':self.ps((84,1,2000,'01:00',f'/Applications/Claude.app/Contents/MacOS/Claude --resume={CLI_A}')),
+        }
+        self.record(82,CLI_B,LOCAL_B)   # the process's own record names another chat
+        for label,text in cases.items():
+            with self.subTest(label),self.assertRaisesRegex(ValueError,'no running process'):
+                self.chats.stop({'sessionId':LOCAL_A},ps_text=text,kill=kill)
+        for body,message in (({'sessionId':'local_x; kill 1'},'sessionId'),({'pid':84},'sessionId'),
+                             ({'sessionId':'local_cccccccc-0000-4000-8000-000000000003'},'No Claude Desktop chat')):
+            with self.subTest(body),self.assertRaisesRegex(ValueError,message):
+                self.chats.stop(body,ps_text=cases['missing'],kill=kill)
+        two=self.ps((91,1,2000,'01:00',self.chat_cmd(f'--resume={CLI_A}')),(92,1,2000,'01:00',self.chat_cmd(f'--resume={CLI_A}')))
+        with self.assertRaisesRegex(ValueError,'refusing to guess'):
+            self.chats.stop({'sessionId':LOCAL_A},ps_text=two,kill=kill)
+        kill.assert_not_called()
+
+    def test_bridge_stop_operation_rejects_bad_input_without_signalling(self):
+        token=Path(self.temp.name)/'token';token.write_text('test-only-bridge-token-at-least-thirty-two-characters')
+        with patch.dict(os.environ,{'CLAUDE_POOL_BRIDGE_TOKEN_FILE':str(token)}):
+            bridge=importlib.import_module('native_bridge')
+        saved=bridge.TOKEN;bridge.TOKEN=token.read_text()
+        http=ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler)
+        threading.Thread(target=http.serve_forever,daemon=True).start()
+        try:
+            with patch.object(self.chats.os,'kill') as kill,patch.object(self.chats,'run_ps',return_value=''):
+                c=http_client_module.HTTPConnection(*http.server_address,timeout=3)
+                c.request('POST','/chats/stop',body=json.dumps({'sessionId':LOCAL_A,'pid':1}),
+                          headers={'Content-Type':'application/json','Authorization':'Bearer '+bridge.TOKEN})
+                response=c.getresponse();payload=json.loads(response.read());c.close()
+                self.assertEqual(response.status,400);self.assertIn('no running process',payload['error'])
+                kill.assert_not_called()
+        finally:
+            http.shutdown();http.server_close();bridge.TOKEN=saved
+
+    def test_client_allows_only_the_fixed_chat_operations(self):
+        from bridge_client import request
+        with self.assertRaises(ValueError):request('chats/kill',{'pid':1})
+
 
 if __name__=='__main__':unittest.main()

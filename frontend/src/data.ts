@@ -109,3 +109,17 @@ export function usageByAccount(activity:Activity|null|undefined,accounts:Account
  const all=rows.reduce((s,r)=>s+r.tokens,0);
  return rows.map(r=>({...r,share:all?100*r.tokens/all:0}));
 }
+export type ChatCron={id:string;confirmedAt:string;protectsUntil:string;protects:boolean};
+export type Chat={pid:number;sessionId:string|null;cliSessionId:string|null;title:string;cwd?:string|null;model?:string|null;archived:boolean;status?:string|null;rssBytes:number;treeRssBytes:number;cpu:number;uptimeSeconds:number;startedAt:string;lastActivityAt?:string|null;crons:ChatCron[];keptAlive:boolean;hasWorkers:boolean;reasons:string[];workers:{count:number;busy:number;names:string[]};evictions:{today:number;last:string|null};stoppable:boolean};
+export type ChatList={scannedAt:string;cap:number;errors:string[];chats:Chat[];totals:{chats:number;cap:number;rssBytes:number;treeRssBytes:number;keptAlive:number;evictionsToday:number}};
+export const bytes=(value?:number|null)=>value==null?'—':value>=1024**3?`${(value/1024**3).toFixed(1)} GB`:`${Math.round(value/1024**2)} MB`;
+export const duration=(seconds?:number|null)=>{if(seconds==null)return '—';const d=Math.floor(seconds/86400),h=Math.floor(seconds%86400/3600),m=Math.floor(seconds%3600/60);return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m`;};
+export function sortChats(chats:Chat[]):Chat[]{return [...chats].sort((a,b)=>Number(b.keptAlive)-Number(a.keptAlive)||b.rssBytes-a.rssBytes);}
+export function chatBadges(chat:Chat):{label:string;color:'default'|'success'|'warning'|'danger'|'accent';tip:string}[]{
+ const badges:{label:string;color:'default'|'success'|'warning'|'danger'|'accent';tip:string}[]=[];
+ if(chat.keptAlive)badges.push({label:'Keep-alive',color:'success',tip:`Claude Desktop will not stop this chat to free memory or room while it holds a scheduled job (${chat.crons.filter(c=>c.protects).map(c=>c.id).join(', ')}).`});
+ if(chat.crons.length)badges.push({label:chat.crons.length>1?`Cron jobs ${chat.crons.length}`:'Cron job',color:'default',tip:chat.crons.map(c=>`${c.id}: ${c.protects?`protects until ${dateTime(c.protectsUntil)}`:'older than 72 h, no longer protects'}`).join(' · ')});
+ if(chat.workers.count)badges.push({label:`Has workers ${chat.workers.count}`,color:'accent',tip:`${chat.workers.busy} working now: ${chat.workers.names.join(', ')}${chat.keptAlive?'':'. No scheduled job yet, so the app may still stop this chat.'}`});
+ if(chat.archived)badges.push({label:'Archived',color:'warning',tip:'Archived in Claude Desktop but its process still runs.'});
+ return badges;
+}

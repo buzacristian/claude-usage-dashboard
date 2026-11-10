@@ -172,5 +172,50 @@ class RecordedHistoryTests(unittest.TestCase):
             self.assertEqual(roles['ultra@example.com|ultra-org'],'ultra')
 
 
+    def serve(self):
+        from http.server import ThreadingHTTPServer
+        import threading
+        http=ThreadingHTTPServer(('127.0.0.1',0),self.server.Handler)
+        threading.Thread(target=http.serve_forever,daemon=True).start()
+        self.addCleanup(http.server_close);self.addCleanup(http.shutdown)
+        return http.server_port
+
+    def call(self,port,path,body=None,token=None,origin='http://127.0.0.1:8080'):
+        import urllib.request
+        import urllib.error
+        headers={'Host':'127.0.0.1:8080','Content-Type':'application/json','Origin':origin}
+        if token is not None:headers['X-Dashboard-Token']=token
+        request=urllib.request.Request(f'http://127.0.0.1:{port}{path}',data=None if body is None else json.dumps(body).encode(),headers=headers)
+        try:
+            with urllib.request.urlopen(request) as response:return response.status,json.load(response)
+        except urllib.error.HTTPError as error:
+            try:return error.code,json.load(error)
+            except ValueError:return error.code,None
+
+    def test_chats_view_is_proxied_through_the_bridge(self):
+        port=self.serve()
+        with patch.object(self.server,'REMOTE_BRIDGE',True),patch('bridge_client.request',return_value={'chats':[],'totals':{'chats':0}}) as request:
+            status,value=self.call(port,'/api/chats')
+        self.assertEqual(status,200);self.assertEqual(value['totals'],{'chats':0})
+        self.assertEqual(request.call_args.args[0],'chats')
+        with patch.object(self.server,'REMOTE_BRIDGE',True),patch('bridge_client.request',side_effect=ValueError('The macOS credential bridge is unavailable')):
+            status,value=self.call(port,'/api/chats')
+        self.assertEqual(status,502);self.assertIn('unavailable',value['error'])
+
+    def test_chat_stop_needs_the_dashboard_token_and_forwards_only_the_session_id(self):
+        port=self.serve()
+        body={'sessionId':'local_aaaaaaaa-0000-4000-8000-000000000001','pid':1}
+        with patch.object(self.server,'REMOTE_BRIDGE',True),patch('bridge_client.request',return_value={'stopped':{'pid':61}}) as request:
+            self.assertEqual(self.call(port,'/api/chats/stop',body)[0],403)
+            self.assertEqual(self.call(port,'/api/chats/stop',body,token=self.server.CSRF,origin='https://untrusted.example')[0],403)
+            request.assert_not_called()
+            status,value=self.call(port,'/api/chats/stop',body,token=self.server.CSRF)
+        self.assertEqual(status,200);self.assertEqual(value['stopped']['pid'],61)
+        self.assertEqual(request.call_args.args[:2],('chats/stop',{'sessionId':body['sessionId']}))
+        with patch.object(self.server,'REMOTE_BRIDGE',True),patch('bridge_client.request',side_effect=ValueError('Chat "x" has no running process; nothing was stopped.')):
+            status,value=self.call(port,'/api/chats/stop',body,token=self.server.CSRF)
+        self.assertEqual(status,400);self.assertIn('nothing was stopped',value['error'])
+
+
 if __name__ == '__main__':
     unittest.main()

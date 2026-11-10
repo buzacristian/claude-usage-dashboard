@@ -66,6 +66,26 @@ def fetch_activity():
     import activity
     return activity.scan()
 
+def fetch_chats():
+    """Desktop chat processes; only the native bridge can see them."""
+    try:
+        if REMOTE_BRIDGE:
+            from bridge_client import request
+            return request('chats', timeout=20), 200
+        import chats
+        return chats.snapshot(), 200
+    except ValueError as exc:
+        return {'error': str(exc)}, 502
+    except Exception:
+        return {'error': 'Chat processes could not be listed; retrying automatically.'}, 502
+
+def stop_chat(body):
+    if REMOTE_BRIDGE:
+        from bridge_client import request
+        return request('chats/stop', body, timeout=20)
+    import chats
+    return chats.stop(body)
+
 def fetch_cost():
     if REMOTE_BRIDGE:
         from bridge_client import request
@@ -481,6 +501,15 @@ class Handler(BaseHTTPRequestHandler):
                 result['samples'] = [dict(zip(('timestamp', 'account', 'label', 'session', 'weekly', 'observed'), row)) for row in con.execute('SELECT * FROM samples ORDER BY bucket')]
                 result['events'] = [json.loads(row[0]) for row in con.execute('SELECT payload FROM events ORDER BY stamp DESC LIMIT 100')]
             content, mime = json.dumps(result).encode(), 'application/json'
+        elif path == '/api/chats':
+            result, status = fetch_chats()
+            content = json.dumps(result).encode()
+            self.send_response(status)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+            self.wfile.write(content)
+            return
         elif path == '/health':
             content, mime = b'{"status":"ok"}', 'application/json'
         elif path in ('/', '/app.js', '/style.css'):
@@ -513,7 +542,7 @@ class Handler(BaseHTTPRequestHandler):
         if host not in allowed or self.headers.get('Origin') != 'http://' + host or not secrets.compare_digest(self.headers.get('X-Dashboard-Token', ''), CSRF):
             self.send_error(403)
             return
-        if self.path != '/api/accounts/action':
+        if self.path not in ('/api/accounts/action', '/api/chats/stop'):
             self.send_error(404)
             return
         try:
@@ -523,7 +552,9 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
                 raise ValueError('Expected an account action object')
-            if REMOTE_BRIDGE:
+            if self.path == '/api/chats/stop':
+                result = stop_chat({'sessionId': body.get('sessionId')})
+            elif REMOTE_BRIDGE:
                 from bridge_client import request
                 result = request('action', body, timeout=110)
                 if result.get('event'):
@@ -538,7 +569,8 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, subprocess.TimeoutExpired, subprocess.CalledProcessError) as exc:
             result, status = {'error': str(exc)}, 400
         except Exception:
-            result, status = {'error': 'Account action failed. Refresh and try again.'}, 500
+            result, status = {'error': 'Stopping the chat failed. Refresh and try again.' if self.path == '/api/chats/stop'
+                              else 'Account action failed. Refresh and try again.'}, 500
         payload = json.dumps(result).encode()
         self.send_response(status)
         self.send_header('Content-Type', 'application/json')
