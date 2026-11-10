@@ -26,6 +26,7 @@ MAX_LOG_FILES = 5             # main.log, main1.log … each rotates at about 10
 LOCAL_ID = re.compile(r'local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
 UUID = r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 RESUME = re.compile(r'(?:^| )--resume[= ](' + UUID + r')(?= |$)')
+ANY_RESUME = re.compile(r'(?:^| )--resume(?:[= ]|$)')
 LOG_TIME = re.compile(r'^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d) ')
 CRON = re.compile(r'\[CCD\] Session (' + LOCAL_ID.pattern + r') cron ([0-9A-Za-z_-]+) (confirmed|deleted) \(active: (\d+)\)')
 EVICT = re.compile(r'\[CliGovernor\] (?:pressure evicting|at cap=\d+; evicting) (' + LOCAL_ID.pattern + r')')
@@ -98,6 +99,10 @@ def pid_record(row):
 
 def identify(row):
     """cliSessionId and local id of a chat process, from its own pid record or its command line."""
+    if len(ANY_RESUME.findall(row['command'])) > 1:
+        # Two --resume flags: which one the CLI honours is not ours to guess, so the process is not linked.
+        return {'cliSessionId': None, 'sessionId': None, 'status': None, 'resumeFlag': None,
+                'recordSessionId': None, 'recordHost': None, 'ambiguous': True}
     match = RESUME.search(row['command'])
     record = pid_record(row) or {}
     cli = record.get('sessionId') or (match.group(1) if match else None)
@@ -105,7 +110,7 @@ def identify(row):
     return {'cliSessionId': cli if isinstance(cli, str) and re.fullmatch(UUID, cli) else None,
             'sessionId': local if isinstance(local, str) and LOCAL_ID.fullmatch(local) else None,
             'status': record.get('status'), 'resumeFlag': match.group(1) if match else None,
-            'recordSessionId': record.get('sessionId'), 'recordHost': record.get('hostSessionId')}
+            'recordSessionId': record.get('sessionId'), 'recordHost': record.get('hostSessionId'), 'ambiguous': False}
 
 
 def session_files():
@@ -163,11 +168,13 @@ def parse_log_lines(lines):
     return events
 
 
-def read_new(path, entry):
-    """Parse only the bytes appended since the last read; whole lines only."""
-    with open(path, 'rb') as handle:
-        handle.seek(entry['offset'])
-        chunk = handle.read()
+HEAD_BYTES = 256   # the first bytes of a log file tell a truncated-then-regrown file from the one already read
+
+
+def read_new(handle, size, entry):
+    """Parse only the bytes appended since the last read, from an already open handle; whole lines only."""
+    handle.seek(entry['offset'])
+    chunk = handle.read(max(0, size - entry['offset']))
     end = chunk.rfind(b'\n') + 1
     if end:
         entry['events'].extend(parse_log_lines(chunk[:end].decode('utf-8', 'replace').splitlines()))
@@ -175,34 +182,51 @@ def read_new(path, entry):
 
 
 def log_events(since):
-    """Events from main.log and its rotations back to `since`. Rotated files are parsed once (cached by
-    inode, so a rename keeps its cache); the live file is read incrementally."""
-    files = []
-    for index in range(MAX_LOG_FILES):
-        path = LOG_DIR / ('main.log' if index == 0 else 'main%d.log' % index)
-        try:
-            stat = path.stat()
-        except OSError:
-            break
-        files.append((path, stat))
-        if stat.st_mtime < since:
-            break   # older rotations end even earlier
-    keep, events = set(), []
-    for path, stat in reversed(files):
-        key = (stat.st_dev, stat.st_ino)
-        keep.add(key)
-        entry = _LOG_CACHE.get(key)
-        if entry is None or stat.st_size < entry['offset']:
-            entry = _LOG_CACHE[key] = {'offset': 0, 'events': []}
-        if stat.st_size > entry['offset']:
+    """Events from main.log and its rotations back to `since`.
+
+    Each file is opened first and identified by fstat on that handle, so a rotation between looking and
+    reading cannot mix files. The cache is keyed on the inode (a rename keeps it) and holds the size read so
+    far plus the file's first bytes: a file that shrank, or whose first bytes changed (truncated, then
+    regrown past the old size), is parsed again from the start. Rotated files are parsed once; the live
+    file is read incrementally.
+
+    Log times are local wall-clock times without a zone; during the autumn DST change one hour repeats and
+    those lines may be placed an hour off. That only shifts the 72 h and since-start edges by an hour."""
+    opened = []
+    try:
+        for index in range(MAX_LOG_FILES):
+            path = LOG_DIR / ('main.log' if index == 0 else 'main%d.log' % index)
             try:
-                read_new(path, entry)
+                handle = open(path, 'rb')
+            except OSError:
+                break
+            opened.append(handle)
+            stat = os.fstat(handle.fileno())
+            if stat.st_mtime < since:
+                break   # older rotations end even earlier
+        keep, events = set(), []
+        for handle in reversed(opened):
+            stat = os.fstat(handle.fileno())
+            key = (stat.st_dev, stat.st_ino)
+            keep.add(key)
+            try:
+                head = handle.read(HEAD_BYTES)
+                entry = _LOG_CACHE.get(key)
+                if entry is None or stat.st_size < entry['offset'] \
+                        or not (head.startswith(entry['head']) or entry['head'].startswith(head)):
+                    entry = _LOG_CACHE[key] = {'offset': 0, 'events': [], 'head': b''}
+                if stat.st_size > entry['offset']:
+                    read_new(handle, stat.st_size, entry)
+                    entry['head'] = head
             except OSError:
                 continue
-        events.extend(entry['events'])
-    for key in set(_LOG_CACHE) - keep:
-        del _LOG_CACHE[key]
-    return [event for event in events if event['t'] >= since]
+            events.extend(entry['events'])
+        for key in set(_LOG_CACHE) - keep:
+            del _LOG_CACHE[key]
+        return [event for event in events if event['t'] >= since]
+    finally:
+        for handle in opened:
+            handle.close()
 
 
 def cron_jobs(events, session, started, now):
@@ -225,6 +249,10 @@ def evictions(events, session, today):
     return {'today': sum(1 for t in times if t >= today), 'last': iso(max(times)) if times else None}
 
 
+HEARTBEAT_S = 10   # a supervisor touches `heartbeat` every second
+START_S = 30       # a worker with no supervisor pid this long after creation never started
+
+
 def pid_alive(value):
     try:
         pid = int(value)
@@ -232,10 +260,46 @@ def pid_alive(value):
             return False
         os.kill(pid, 0)   # existence check only; signal 0 delivers nothing
         return True
-    except (TypeError, ValueError, ProcessLookupError):
+    except (TypeError, ValueError, OverflowError, ProcessLookupError):
         return False
     except PermissionError:
         return True
+
+
+def process_command(pid):
+    try:
+        done = subprocess.run(['/bin/ps', '-ww', '-o', 'command=', '-p', str(int(pid))], capture_output=True,
+                              text=True, timeout=5, env={'PATH': '/bin:/usr/bin', 'LC_ALL': 'C'})
+    except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):
+        return ''
+    return done.stdout.strip() if done.returncode == 0 else ''
+
+
+def worker_running(worker_dir, meta, now=None):
+    """Same rule as cli-workers' worker-report.py is_running(): no exit.json, and its own supervisor alive,
+    shown by a heartbeat under 10 s with the pid present, or else by the pid's command line holding
+    `_supervise` and this worker's folder (a pid alone may have been reused). Mirrored rather than imported,
+    so the bridge never runs code from another project's folder."""
+    now = time.time() if now is None else now
+    if (worker_dir / 'exit.json').exists():
+        return False
+    supervisor = meta.get('supervisor_pid')
+    if not supervisor:
+        if meta.get('pid'):
+            return pid_alive(meta['pid'])
+        created = meta.get('created')
+        try:
+            return now - float(created or 0) < START_S
+        except (TypeError, ValueError):
+            return False
+    try:
+        fresh = now - os.path.getmtime(worker_dir / 'heartbeat') < HEARTBEAT_S
+    except OSError:
+        fresh = False
+    if fresh and pid_alive(supervisor):
+        return True
+    command = process_command(supervisor)
+    return bool(command) and '_supervise' in command and os.path.abspath(worker_dir) in command
 
 
 def workers_by_owner():
@@ -250,10 +314,7 @@ def workers_by_owner():
             continue
         meta = load_json(path / 'meta.json') or {}
         owner = meta.get('owner')
-        if not isinstance(owner, str):
-            continue
-        supervisor = meta.get('supervisor_pid')
-        if not (pid_alive(supervisor) if supervisor else pid_alive(meta.get('pid'))):
+        if not isinstance(owner, str) or not worker_running(path, meta):
             continue
         state = load_json(path / 'state.json') or {}
         owners.setdefault(owner, []).append({
@@ -334,7 +395,25 @@ def snapshot(ps_text=None, now=None):
     }
 
 
-def stop(body, ps_text=None, kill=os.kill):
+def process_now(pid):
+    """Start time (UTC, as parse_ps gives it) and command line of pid right now, or (None, None) if gone."""
+    try:
+        done = subprocess.run(['/bin/ps', '-ww', '-o', 'lstart=,command=', '-p', str(int(pid))], capture_output=True,
+                              text=True, timeout=5, env={'PATH': '/bin:/usr/bin', 'TZ': 'UTC', 'LC_ALL': 'C'})
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None, None
+    fields = done.stdout.strip().split(None, 5)
+    if done.returncode != 0 or len(fields) < 6:
+        return None, None
+    return ' '.join(fields[:5]), fields[5].rstrip()
+
+
+def already_stopped(meta, session, target):
+    return {'stopped': None, 'alreadyStopped': True, 'sessionId': session, 'pid': target['pid'],
+            'message': 'Chat "%s" had already stopped; nothing was signalled.' % (meta.get('title') or session)}
+
+
+def stop(body, ps_text=None, kill=os.kill, recheck=None):
     """SIGTERM the one live process of chat body['sessionId'], re-resolved from ps right now.
 
     The target must run the Desktop chat binary and carry the chat's cliSessionId: on its command line
@@ -357,6 +436,8 @@ def stop(body, ps_text=None, kill=os.kill):
             if not chat_binary(row['command']):
                 continue
             ident = identify(row)
+            if ident['ambiguous']:
+                continue
             record_cli, record_host = ident['recordSessionId'], ident['recordHost']
             if record_cli is not None or record_host is not None:
                 # The process's own record decides; it must name this chat and nothing else.
@@ -372,7 +453,16 @@ def stop(body, ps_text=None, kill=os.kill):
         target = targets[0]
         if target['pid'] in (os.getpid(), os.getppid()) or target['pid'] <= 1:
             raise ValueError('Refusing to stop this process.')
-        kill(target['pid'], signal.SIGTERM)
+        # Narrow the pid-reuse window: the same process (start time and command) must still hold this pid.
+        now_start, now_command = (recheck or process_now)(target['pid'])
+        if now_start is None:
+            return already_stopped(meta, session, target)
+        if now_start != target['lstart'] or now_command != target['command']:
+            raise ValueError('Process %d changed while stopping; nothing was signalled. Refresh and try again.' % target['pid'])
+        try:
+            kill(target['pid'], signal.SIGTERM)
+        except ProcessLookupError:
+            return already_stopped(meta, session, target)
     return {'stopped': {'pid': target['pid'], 'sessionId': session, 'cliSessionId': cli,
                         'title': meta.get('title')},
             'message': 'Stopped "%s" (process %d). Reopen it in Claude Desktop to start it again.'

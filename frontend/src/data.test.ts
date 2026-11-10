@@ -53,3 +53,12 @@ describe('chats view',()=>{
  it('labels why a chat stays alive',()=>{const labels=chatBadges(chat({keptAlive:true,archived:true,reasons:['Scheduled job c1 (confirmed x)'],crons:[{id:'c1',confirmedAt:'2026-11-10T07:00:00Z',protectsUntil:'2026-11-13T07:00:00Z',protects:true}],workers:{count:2,busy:1,names:['a','b']}})).map(b=>b.label);expect(labels).toEqual(['Keep-alive','Cron job','Has workers 2','Archived']);});
  it('warns that workers alone do not protect a chat',()=>expect(chatBadges(chat({workers:{count:1,busy:0,names:['a']}}))[0].tip).toMatch(/may still stop/));
 });
+import {stopStep,STOP_IDLE,type StopState,type StopEvent} from './stopFlow';
+describe('stop dialog',()=>{
+ const run=(events:StopEvent[])=>{let state:StopState=STOP_IDLE;const sent:number[]=[];for(const e of events){const next=stopStep(state,e);state=next.state;if(next.send)sent.push(next.send.pid);}return {state,sent};};
+ it('pressing Stop only opens the dialog',()=>{const {state,sent}=run([{type:'ask',chat:chat({pid:7})}]);expect(state.asking?.pid).toBe(7);expect(sent).toEqual([]);});
+ it('cancel sends nothing',()=>expect(run([{type:'ask',chat:chat({pid:7})},{type:'cancel'}])).toEqual({state:STOP_IDLE,sent:[]}));
+ it('the request goes out on confirm, once, even on a double click',()=>{const {state,sent}=run([{type:'ask',chat:chat({pid:7})},{type:'confirm'},{type:'confirm'},{type:'cancel'},{type:'ask',chat:chat({pid:8})},{type:'confirm'}]);expect(sent).toEqual([7]);expect(state.sending).toBe(true);expect(state.asking?.pid).toBe(7);});
+ it('a confirm without an open dialog sends nothing',()=>expect(run([{type:'confirm'}]).sent).toEqual([]));
+ it('the dialog closes when the request finishes',()=>expect(run([{type:'ask',chat:chat()},{type:'confirm'},{type:'done'}]).state).toEqual(STOP_IDLE));
+});

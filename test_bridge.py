@@ -133,6 +133,11 @@ class ChatsTests(unittest.TestCase):
         """rows: (pid, ppid, rss_kb, etime, command)"""
         return '\n'.join(f'{pid} {ppid} {rss} 1.5 {etime} {LSTART} {command}' for pid,ppid,rss,etime,command in rows)+'\n'
 
+    def same(self,text):
+        """A recheck that finds each fixture process unchanged."""
+        rows={r['pid']:r for r in self.chats.parse_ps(text)}
+        return lambda pid:(rows[pid]['lstart'],rows[pid]['command']) if pid in rows else (None,None)
+
     def chat_cmd(self,extra=''):
         return f'{self.binary} --output-format stream-json --verbose --input-format stream-json --model=claude-opus-5-5 {extra}'.strip()
 
@@ -205,6 +210,7 @@ class ChatsTests(unittest.TestCase):
             folder=self.paths['RUNS']/run/name;folder.mkdir(parents=True)
             (folder/'meta.json').write_text(json.dumps({'name':name,'owner':owner,'parent':parent,
                 'supervisor_pid':os.getpid() if alive else 999999999}))
+            (folder/'heartbeat').write_text('')   # fresh: its supervisor is alive
             (folder/'state.json').write_text(json.dumps({'in_turn':busy}))
             if done:(folder/'exit.json').write_text('{}')
         worker('r1','builder',CLI_A,busy=True);worker('r1','reviewer',CLI_A,parent='r1/builder')
@@ -221,11 +227,11 @@ class ChatsTests(unittest.TestCase):
                      (61,60,2000,'01:00',self.chat_cmd()),
                      (71,1,2000,'01:00',self.chat_cmd(f'--resume={CLI_B}')))
         kill=unittest.mock.Mock()
-        result=self.chats.stop({'sessionId':LOCAL_A,'pid':71},ps_text=text,kill=kill)
+        result=self.chats.stop({'sessionId':LOCAL_A,'pid':71},ps_text=text,kill=kill,recheck=self.same(text))
         kill.assert_called_once_with(61,self.chats.signal.SIGTERM)
         self.assertEqual(result['stopped']['pid'],61)
         kill.reset_mock()
-        self.chats.stop({'sessionId':LOCAL_B},ps_text=text,kill=kill)   # by --resume on its command line
+        self.chats.stop({'sessionId':LOCAL_B},ps_text=text,kill=kill,recheck=self.same(text))   # by --resume on its command line
         kill.assert_called_once_with(71,self.chats.signal.SIGTERM)
 
     def test_stop_refuses_wrong_binary_id_mismatch_and_missing(self):
@@ -239,14 +245,14 @@ class ChatsTests(unittest.TestCase):
         self.record(82,CLI_B,LOCAL_B)   # the process's own record names another chat
         for label,text in cases.items():
             with self.subTest(label),self.assertRaisesRegex(ValueError,'no running process'):
-                self.chats.stop({'sessionId':LOCAL_A},ps_text=text,kill=kill)
+                self.chats.stop({'sessionId':LOCAL_A},ps_text=text,kill=kill,recheck=self.same(text))
         for body,message in (({'sessionId':'local_x; kill 1'},'sessionId'),({'pid':84},'sessionId'),
                              ({'sessionId':'local_cccccccc-0000-4000-8000-000000000003'},'No Claude Desktop chat')):
             with self.subTest(body),self.assertRaisesRegex(ValueError,message):
-                self.chats.stop(body,ps_text=cases['missing'],kill=kill)
+                self.chats.stop(body,ps_text=cases['missing'],kill=kill,recheck=self.same(cases['missing']))
         two=self.ps((91,1,2000,'01:00',self.chat_cmd(f'--resume={CLI_A}')),(92,1,2000,'01:00',self.chat_cmd(f'--resume={CLI_A}')))
         with self.assertRaisesRegex(ValueError,'refusing to guess'):
-            self.chats.stop({'sessionId':LOCAL_A},ps_text=two,kill=kill)
+            self.chats.stop({'sessionId':LOCAL_A},ps_text=two,kill=kill,recheck=self.same(two))
         kill.assert_not_called()
 
     def test_bridge_stop_operation_rejects_bad_input_without_signalling(self):
@@ -264,6 +270,88 @@ class ChatsTests(unittest.TestCase):
                 response=c.getresponse();payload=json.loads(response.read());c.close()
                 self.assertEqual(response.status,400);self.assertIn('no running process',payload['error'])
                 kill.assert_not_called()
+        finally:
+            http.shutdown();http.server_close();bridge.TOKEN=saved
+
+    def test_log_rotation_by_rename_is_neither_lost_nor_counted_twice(self):
+        now=time.mktime(time.strptime('2026-11-10 12:00:00','%Y-%m-%d %H:%M:%S'))
+        line=lambda t:f'2026-11-10 {t} [info] [CliGovernor] pressure evicting {LOCAL_B} (idle 5s)\n'
+        self.log(line('10:00:00'))
+        snap=lambda:self.chats.snapshot(self.ps((41,40,2000,'01:00',self.chat_cmd())),now=now)['totals']['evictionsToday']
+        self.assertEqual(snap(),1)
+        os.rename(self.paths['LOG_DIR']/'main.log',self.paths['LOG_DIR']/'main1.log')
+        with open(self.paths['LOG_DIR']/'main1.log','a') as old:old.write(line('10:10:00'))   # written just before the switch
+        self.log(line('10:20:00'))
+        self.assertEqual(snap(),3)
+        self.assertEqual(snap(),3)
+
+    def test_log_truncated_then_regrown_is_parsed_again(self):
+        now=time.mktime(time.strptime('2026-11-10 12:00:00','%Y-%m-%d %H:%M:%S'))
+        snap=lambda:self.chats.snapshot(self.ps((41,40,2000,'01:00',self.chat_cmd())),now=now)['totals']['evictionsToday']
+        path=self.paths['LOG_DIR']/'main.log'
+        self.log(''.join(f'2026-11-10 10:0{i}:00 [info] [CliGovernor] pressure evicting {LOCAL_B} (idle 5s)\n' for i in range(3)))
+        self.assertEqual(snap(),3)
+        with open(path,'r+') as log:log.truncate(0)   # same inode, regrown past the old size before the next read
+        self.log(''.join(f'2026-11-10 11:{i:02d}:00 [info] padding line number {i} that grows the file past its old size\n' for i in range(10))
+                 +f'2026-11-10 11:30:00 [info] [CliGovernor] pressure evicting {LOCAL_B} (idle 5s)\n')
+        self.assertEqual(snap(),1)
+
+    def test_reused_supervisor_pid_does_not_count_as_a_running_worker(self):
+        folder=self.paths['RUNS']/'r1'/'w';folder.mkdir(parents=True)
+        meta={'name':'w','owner':CLI_A,'supervisor_pid':os.getpid()}
+        (folder/'meta.json').write_text(json.dumps(meta))
+        old=time.time()-60;(folder/'heartbeat').write_text('');os.utime(folder/'heartbeat',(old,old))
+        with patch.object(self.chats,'process_command',return_value='/usr/bin/python3 -m unittest test_bridge'):
+            self.assertFalse(self.chats.worker_running(folder,meta))   # the pid now belongs to something else
+        with patch.object(self.chats,'process_command',return_value=f'python3 worker.py _supervise {folder} token'):
+            self.assertTrue(self.chats.worker_running(folder,meta))
+        os.utime(folder/'heartbeat')
+        with patch.object(self.chats,'process_command',return_value='') as command:
+            self.assertTrue(self.chats.worker_running(folder,meta));command.assert_not_called()
+        (folder/'exit.json').write_text('{}')
+        self.assertFalse(self.chats.worker_running(folder,meta))
+
+    def test_two_resume_flags_are_never_linked_or_stopped(self):
+        text=self.ps((95,1,2000,'01:00',self.chat_cmd(f'--resume={CLI_A} --resume {CLI_B}')))
+        chat=self.chats.snapshot(text)['chats'][0]
+        self.assertIsNone(chat['sessionId']);self.assertFalse(chat['stoppable'])
+        kill=unittest.mock.Mock()
+        for local in (LOCAL_A,LOCAL_B):
+            with self.assertRaisesRegex(ValueError,'no running process'):
+                self.chats.stop({'sessionId':local},ps_text=text,kill=kill,recheck=self.same(text))
+        kill.assert_not_called()
+
+    def test_stop_rechecks_the_process_and_handles_one_that_already_exited(self):
+        text=self.ps((71,1,2000,'01:00',self.chat_cmd(f'--resume={CLI_B}')))
+        kill=unittest.mock.Mock()
+        for changed in ((LSTART.replace('07:31','08:00'),self.chat_cmd(f'--resume={CLI_B}')),(LSTART,'/bin/sleep 100')):
+            with self.subTest(changed),self.assertRaisesRegex(ValueError,'changed while stopping'):
+                self.chats.stop({'sessionId':LOCAL_B},ps_text=text,kill=kill,recheck=lambda pid,c=changed:c)
+        kill.assert_not_called()
+        result=self.chats.stop({'sessionId':LOCAL_B},ps_text=text,kill=kill,recheck=lambda pid:(None,None))
+        self.assertTrue(result['alreadyStopped']);self.assertIn('nothing was signalled',result['message']);kill.assert_not_called()
+        kill.side_effect=ProcessLookupError
+        result=self.chats.stop({'sessionId':LOCAL_B},ps_text=text,kill=kill,recheck=self.same(text))
+        self.assertTrue(result['alreadyStopped']);self.assertIsNone(result['stopped'])
+
+    def test_bridge_chats_listing_requires_auth_and_reports_failures(self):
+        token=Path(self.temp.name)/'token';token.write_text('test-only-bridge-token-at-least-thirty-two-characters')
+        with patch.dict(os.environ,{'CLAUDE_POOL_BRIDGE_TOKEN_FILE':str(token)}):
+            bridge=importlib.import_module('native_bridge')
+        saved=bridge.TOKEN;bridge.TOKEN=token.read_text()
+        http=ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler)
+        threading.Thread(target=http.serve_forever,daemon=True).start()
+        def get(auth):
+            c=http_client_module.HTTPConnection(*http.server_address,timeout=3)
+            c.request('GET','/chats',headers={'Authorization':'Bearer '+bridge.TOKEN} if auth else {})
+            response=c.getresponse();value=(response.status,json.loads(response.read()));c.close();return value
+        try:
+            with patch.object(self.chats,'snapshot',return_value={'chats':[]}) as snapshot:
+                self.assertEqual(get(False)[0],403);snapshot.assert_not_called()
+                self.assertEqual(get(True),(200,{'chats':[]}))
+            with patch.object(self.chats,'snapshot',side_effect=RuntimeError('boom')):
+                status,value=get(True)
+                self.assertEqual(status,500);self.assertIn('could not be listed',value['error'])
         finally:
             http.shutdown();http.server_close();bridge.TOKEN=saved
 

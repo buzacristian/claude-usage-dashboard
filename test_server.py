@@ -217,5 +217,16 @@ class RecordedHistoryTests(unittest.TestCase):
         self.assertEqual(status,400);self.assertIn('nothing was stopped',value['error'])
 
 
+    def test_without_the_bridge_the_server_uses_the_local_chats_module(self):
+        import chats
+        port=self.serve()
+        with patch.object(self.server,'REMOTE_BRIDGE',False),patch.object(chats,'snapshot',return_value={'chats':[],'cap':10}) as snapshot,\
+                patch.object(chats,'stop',return_value={'stopped':{'pid':61}}) as stop,patch('bridge_client.request') as request:
+            self.assertEqual(self.call(port,'/api/chats'),(200,{'chats':[],'cap':10}))
+            status,_=self.call(port,'/api/chats/stop',{'sessionId':'local_x','pid':5},token=self.server.CSRF)
+        self.assertEqual(status,200);snapshot.assert_called_once()
+        stop.assert_called_once_with({'sessionId':'local_x'});request.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()

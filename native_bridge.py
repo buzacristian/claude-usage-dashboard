@@ -78,7 +78,9 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == '/chats':
             try:
                 self.reply(chats.snapshot())
-            except (OSError, ValueError, subprocess.SubprocessError):
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except Exception:
                 self.reply({'error': 'Chat processes could not be listed; retry from the dashboard.'}, 500)
         else:
             self.reply({'error': 'Unknown bridge operation'}, 404)
