@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {accountState,readingDelay,selectedDays,periodDays,activityRows,hoursOf,usageByAccount,UNLINKED,total,usage,aggregateModels,modelTimeline,type Account,type Activity} from './data';
+import {accountState,readingDelay,selectedDays,periodDays,activityRows,hoursOf,usageByAccount,UNLINKED,total,usage,aggregateModels,modelTimeline,maskEmail,maskText,peakRow,dayLabel,hourLabel,poolHeadroom,type Account,type Activity} from './data';
 const account=(changes:Partial<Account>={}):Account=>({number:1,email:'test@example.com',active:false,usageStatus:'ok',...changes});
 describe('account availability',()=>{
  it('never labels an exhausted five-hour account available',()=>expect(accountState(account({usage:{fiveHour:{pct:100},sevenDay:{pct:60}}})).label).toBe('Session limit'));
@@ -44,6 +44,27 @@ describe('per-account activity',()=>{
  it('keeps unlinked sessions separate',()=>expect(activityRows(activity,UNLINKED,cost)[0].totalTokens).toBe(30));
  it('builds 24 local hours for one day',()=>{const hours=hoursOf(activityRows(activity,'all',cost,true),'2026-11-03');expect(hours).toHaveLength(24);expect(hours[9].totalTokens).toBe(40);expect(hours[10].totalTokens).toBeUndefined();});
  it('lists every account with shares that add up',()=>{const rows=usageByAccount(activity,[account({organizationUuid:'org-a',alias:'a'}),account({number:2,organizationUuid:'org-b'}),account({number:3,organizationUuid:'org-c'})],'today',cost,new Date(2026,10,3,18));expect(rows.map(r=>[r.id,r.tokens])).toEqual([['org-a',10],['org-b',10],['org-c',0],[UNLINKED,30]]);expect(rows.reduce((s,r)=>s+r.share,0)).toBeCloseTo(100);expect(rows[0].cost).toBeCloseTo(2);});
+});
+describe('email privacy',()=>{
+ it('keeps the first letter and the domain',()=>expect(maskEmail('claude@fluks.md')).toBe('c•••@fluks.md'));
+ it('leaves text without an email alone',()=>{expect(maskEmail('work')).toBe('work');expect(maskEmail('')).toBe('');});
+ it('handles one-letter and empty local parts',()=>{expect(maskEmail('a@x.io')).toBe('a•••@x.io');expect(maskEmail('@x.io')).toBe('•••@x.io');});
+ it('masks emails inside messages',()=>expect(maskText('Saved claude3@fluks.md and a.b+c@mail.example.com now, not 5 @home')).toBe('Saved c•••@fluks.md and a•••@mail.example.com now, not 5 @home'));
+});
+describe('peak day and hour',()=>{
+ it('picks the row with the most tokens',()=>expect(peakRow([{date:'2026-11-01',totalTokens:5},{date:'2026-11-02',totalTokens:9},{date:'2026-11-03'}])?.date).toBe('2026-11-02'));
+ it('keeps the earliest of equal rows',()=>expect(peakRow([{date:'a',totalTokens:9},{date:'b',totalTokens:9}])?.date).toBe('a'));
+ it('is null without recorded activity',()=>{expect(peakRow([])).toBeNull();expect(peakRow([{date:'a'},{date:'b',totalTokens:0}])).toBeNull();});
+ it('labels days and hours',()=>{expect(dayLabel('2026-11-18')).toBe('Wed 18 Nov');expect(hourLabel('2026-11-18T14')).toBe('14:00–15:00');expect(hourLabel('2026-11-18T23')).toBe('23:00–24:00');});
+});
+describe('pool headroom',()=>{
+ const now=new Date('2026-11-03T17:20:00Z').getTime(),fresh='2026-11-03T17:15:00Z';
+ const week=(pct:number|null,resetsAt?:string)=>({usage:{sevenDay:{pct,resetsAt}},usageFetchedAt:fresh});
+ it('adds the weekly quota left of each account',()=>{const h=poolHeadroom([account(week(30,'2026-11-05T00:00:00Z')),account({number:2,...week(60,'2026-11-04T00:00:00Z')}),account({number:3,...week(100)})],now);expect(h.accounts).toBeCloseTo(1.1);expect(h.nextReset).toBe('2026-11-04T00:00:00Z');expect(h.delayed).toBe(false);});
+ it('skips paused accounts, past resets and accounts without a reading',()=>{const h=poolHeadroom([account({disabled:true,...week(0)}),account({number:2,...week(null)}),account({number:3,...week(50,'2026-11-01T00:00:00Z')}),account({number:4})],now);expect(h.accounts).toBeCloseTo(0.5);expect(h.nextReset).toBeUndefined();});
+ it('flags delayed readings instead of presenting them as current',()=>expect(poolHeadroom([account({usage:{sevenDay:{pct:10}},usageFetchedAt:'2026-11-03T10:00:00Z'})],now)).toMatchObject({accounts:0.9,delayed:true}));
+ it('has no value without any reading',()=>expect(poolHeadroom([account(),account({number:2,disabled:true,...week(5)})],now)).toEqual({accounts:null,nextReset:undefined,delayed:false}));
+ it('clamps readings outside 0-100',()=>expect(poolHeadroom([account(week(120)),account({number:2,...week(-5)})],now).accounts).toBe(1));
 });
 import {bytes,duration,sortChats,chatBadges,type Chat} from './data';
 const chat=(changes:Partial<Chat>={}):Chat=>({pid:1,sessionId:'local_a',cliSessionId:'c',title:'Chat',archived:false,rssBytes:100*1024**2,treeRssBytes:120*1024**2,cpu:0,uptimeSeconds:60,startedAt:'2026-11-10T07:00:00Z',crons:[],keptAlive:false,hasWorkers:false,reasons:[],workers:{count:0,busy:0,names:[]},evictions:{today:0,last:null},stoppable:true,...changes});

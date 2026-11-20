@@ -23,7 +23,9 @@ The server reads Claude Swap's account quotas, CodexBar's local cost history, an
 - The period selector also offers **Today** and **Yesterday**; those show hourly charts in local time.
 - A quota reading older than 20 minutes is marked **Reading delayed**, with the reason from Claude Swap's cache (for example HTTP 429: Anthropic is rate-limiting usage checks for that account, often because many Claude Code sessions on it share the same allowance). The old percentage is shown with its reading time, never as current.
 - API equivalent is an estimate at model list prices, not the subscription charge or extra-usage invoice.
-- Token activity includes repeated prompt-cache reads. Cache read share is `cache reads / (new input + cache writes + cache reads)`, not an independently measured hit rate or dollar saving.
+- Token activity includes repeated prompt-cache reads, so it is not a count of new work or a dollar saving.
+- **Peak day** is the day with the most recorded tokens in the selected period and account filter (**Peak hour** for Today and Yesterday); ties show the earliest. It comes from local logs and says nothing about quota.
+- **Pool headroom** is live and ignores the period and account filter. It adds the remaining weekly quota of every account that is not paused (one account with 30% used counts as 0.7), skips accounts with no reading, and says so when some readings are delayed.
 - The date selector changes history summaries, daily charts, model mix, and token composition. It does not change current plan quotas.
 - Daily gaps are labeled as no recorded activity, rather than confirmed zero usage.
 - Quota trends begin when this dashboard starts collecting readings. Cached source readings do not create new historical points. Readings are grouped into five-minute buckets and retained for 30 days.

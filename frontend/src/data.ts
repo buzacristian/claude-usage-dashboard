@@ -123,3 +123,33 @@ export function chatBadges(chat:Chat):{label:string;color:'default'|'success'|'w
  if(chat.archived)badges.push({label:'Archived',color:'warning',tip:'Archived in Claude Desktop but its process still runs.'});
  return badges;
 }
+// Privacy: 'claude@fluks.md' -> 'c•••@fluks.md'. Text without an '@' is returned unchanged (aliases, slot numbers).
+export const maskEmail=(value:string)=>{const at=value.lastIndexOf('@');return at<0?value:`${value.slice(0,Math.min(1,at))}•••${value.slice(at)}`;};
+// Masks every email inside free text (server messages, errors).
+export const maskText=(text:string)=>text.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,maskEmail);
+// Busiest row (daily or hourly) by total tokens; rows without recorded tokens never win, ties keep the earliest.
+export function peakRow(rows:Daily[]):Daily|null{
+ let best:Daily|null=null;
+ for(const row of rows)if((row.totalTokens||0)>(best?.totalTokens||0))best=row;
+ return best;
+}
+const WEEKDAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// '2026-11-18' -> 'Tue 18 Nov'
+export const dayLabel=(date:string)=>{const d=new Date(`${date.slice(0,10)}T12:00:00`);return `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;};
+// '2026-11-18T14' -> '14:00–15:00'
+export const hourLabel=(key:string)=>{const h=Number(key.slice(11,13)),pad=(n:number)=>`${String(n).padStart(2,'0')}:00`;return `${pad(h)}–${pad(h+1)}`;};
+export type Headroom={accounts:number|null;nextReset?:string;delayed:boolean};
+// Weekly quota left across accounts that are not paused, in whole accounts (2.3 = two and a bit accounts of weekly quota).
+// Accounts with no weekly reading are skipped; delayed readings are flagged, not hidden.
+export function poolHeadroom(accounts:Account[],now=Date.now()):Headroom{
+ let left=0,counted=0,delayed=false,nextReset:string|undefined;
+ for(const account of accounts){
+  if(account.disabled)continue;
+  const week=usage(account).sevenDay;
+  if(week?.resetsAt&&new Date(week.resetsAt).getTime()>now&&(!nextReset||new Date(week.resetsAt)<new Date(nextReset)))nextReset=week.resetsAt;
+  if(week?.pct==null)continue;
+  left+=Math.max(0,Math.min(100,100-week.pct))/100;counted++;
+  if(readingDelay(account,now))delayed=true;
+ }
+ return {accounts:counted?left:null,nextReset:counted?nextReset:undefined,delayed};
+}
