@@ -9,8 +9,10 @@ import os
 import re
 import secrets
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,16 +24,45 @@ UI_VERSION = hashlib.sha256((STATIC / 'index.html').read_bytes()).hexdigest()[:1
 REMOTE_BRIDGE = bool(os.environ.get('CLAUDE_POOL_BRIDGE_URL'))
 NATIVE_BRIDGE = os.environ.get('CLAUDE_POOL_NATIVE_BRIDGE') == '1'
 RUNTIME = os.environ.get('CLAUDE_POOL_RUNTIME', 'native')
-DATA = Path(os.environ.get('CLAUDE_POOL_DATA_DIR', str(Path.home() / '.local/share/claude-usage-dashboard')))
+# Windows runs natively, without Docker or the macOS bridge (see README "Windows").
+WINDOWS = sys.platform == 'win32'
+# Windows uses the laptop's own Claude config folder. CLAUDE_CONFIG_DIR is passed on only when it was
+# already set: setting it moves .claude.json from the home folder into the config folder.
+CONFIG_DIR_ENV = (os.environ.get('CLAUDE_CONFIG_DIR') or None) if WINDOWS else None
+NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)  # no console flashes from a hidden server
+
+def private(path, mode=0o600):
+    """chmod; Windows can only toggle read-only there, so it must never fail the caller."""
+    try:
+        os.chmod(path, mode)
+    except OSError:
+        if not WINDOWS:
+            raise
+
+def default_data():
+    if WINDOWS:
+        return Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local') / 'claude-usage-dashboard'
+    return Path.home() / '.local/share/claude-usage-dashboard'
+
+DATA = Path(os.environ.get('CLAUDE_POOL_DATA_DIR', str(default_data())))
 DATA.mkdir(mode=0o700, parents=True, exist_ok=True)
-os.chmod(DATA, 0o700)
+private(DATA, 0o700)
 DB = DATA / 'history.sqlite3'
 LOCK = threading.Lock()
 ACTION_LOCK = threading.Lock()
 CSRF = secrets.token_urlsafe(32)
-CSWAP = str(Path.home() / '.local/bin/cswap-pool')
-CLAUDE = str(Path.home() / '.local/bin/claude')
-POOL = Path.home() / '.claude-cli-pool'
+if WINDOWS:
+    # Claude Swap runs through pool_launcher.py with Claude Swap's own Python (version check, 429 trust
+    # patch, live usage), never as plain cswap. cli() inserts the launcher after this interpreter.
+    UV_TOOLS = Path(os.environ.get('UV_TOOL_DIR') or Path(os.environ.get('APPDATA') or Path.home() / 'AppData' / 'Roaming') / 'uv' / 'tools')
+    CSWAP = str(UV_TOOLS / 'claude-swap' / 'Scripts' / 'python.exe')
+    LAUNCHER = str(ROOT / 'pool_launcher.py')
+    CLAUDE = shutil.which('claude') or str(Path.home() / '.local/bin/claude.exe')
+    POOL = Path(CONFIG_DIR_ENV) if CONFIG_DIR_ENV else Path.home() / '.claude'
+else:
+    CSWAP = str(Path.home() / '.local/bin/cswap-pool')
+    CLAUDE = str(Path.home() / '.local/bin/claude')
+    POOL = Path.home() / '.claude-cli-pool'
 ROLE_FILE = DATA / 'pool-roles.json'
 AUTO_LABEL = 'com.fluks.claude-swap-auto'
 MANAGEMENT = {'accounts': [], 'error': None}
@@ -40,6 +71,7 @@ LOGIN_PROCESS = None
 LOGIN_CANCEL = threading.Event()
 PAUSED_ROTATION = DATA / 'rotation-paused.json'
 STOP = threading.Event()
+ROTATION_STOP = threading.Event()
 STATE = {'cost': None, 'activity': None, 'errors': {}, 'refreshing': True, 'updatedAt': None}
 CACHE = DATA / 'last-good.json'
 if CACHE.exists():
@@ -49,15 +81,22 @@ if CACHE.exists():
     except (ValueError, OSError):
         pass
 
+class ClosingConnection(sqlite3.Connection):
+    """`with db() as con:` also closes on Windows, where an open file cannot be replaced or removed."""
+    def __exit__(self, *exc):
+        try:
+            return super().__exit__(*exc)
+        finally:
+            self.close()
+
 def db():
-    con = sqlite3.connect(DB, timeout=10)
+    con = sqlite3.connect(DB, timeout=10, factory=ClosingConnection if WINDOWS else sqlite3.Connection)
     con.execute('CREATE TABLE IF NOT EXISTS samples (bucket INTEGER, account TEXT, label TEXT, session REAL, weekly REAL, observed TEXT, PRIMARY KEY(bucket,account))')
     con.execute('CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, stamp TEXT, payload TEXT)')
     return con
 
-with db() as con:
-    pass
-os.chmod(DB, 0o600)
+db().close()  # closed at once: Windows cannot remove or replace a file that is still open
+private(DB)
 
 def fetch_activity():
     if REMOTE_BRIDGE:
@@ -104,7 +143,35 @@ def fetch_cost():
         raise ValueError('Local transcript history scan failed')
     return json.loads(result.stdout)
 
+def windows_env():
+    """Child environment on Windows: no inherited credential overrides, the laptop's config folder."""
+    env = dict(os.environ)
+    for key in ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_OAUTH_TOKEN',
+                'CLAUDE_CONFIG_DIR', 'CLAUDE_SECURESTORAGE_CONFIG_DIR'):
+        env.pop(key, None)
+    if CONFIG_DIR_ENV:
+        env['CLAUDE_CONFIG_DIR'] = CONFIG_DIR_ENV
+    env['PATH'] = str(Path.home() / '.local/bin') + os.pathsep + os.environ.get('PATH', '')
+    env['PYTHONUTF8'] = '1'  # Claude Swap prints box-drawing characters; a cp1252 pipe would reject them
+    return env
+
+def windows_command(args):
+    """Fixed argument list; Claude Swap always goes through the launcher with its own Python."""
+    args = list(args)
+    if args and args[0] == CSWAP:
+        args = [CSWAP, LAUNCHER, *args[1:]]
+    return args
+
 def cli(args, timeout=35, input_text=None, allowed_return_codes=(0,)):
+    if WINDOWS:
+        result = subprocess.run(windows_command(args), input=input_text, capture_output=True, text=True,
+                                encoding='utf-8', errors='replace', timeout=timeout, cwd=Path.home(),
+                                env=windows_env(), creationflags=NO_WINDOW)
+        if result.returncode not in allowed_return_codes:
+            message = (result.stderr or result.stdout or 'Command failed').strip()
+            message = re.sub(r'sk-ant-\S+|Bearer\s+\S+', '[redacted]', message)
+            raise ValueError(message[-1200:])
+        return result.stdout
     env = dict(os.environ)
     env['PATH'] = str(Path.home() / '.local/bin') + ':/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin'
     for key in ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR'):
@@ -165,25 +232,26 @@ def assign_role(row, role):
     roles[role_key(row)] = role
     temp = ROLE_FILE.with_suffix('.tmp')
     temp.write_text(json.dumps(roles, indent=2))
-    temp.chmod(0o600)
+    private(temp)
     temp.replace(ROLE_FILE)
 
 def auto_running():
-    if NATIVE_BRIDGE:
+    if NATIVE_BRIDGE or WINDOWS:
+        # Windows: rotation is the server's own thread, paused with the marker instead of launchctl.
         return True
     result = subprocess.run(['/bin/launchctl', 'print', f'gui/{os.getuid()}/{AUTO_LABEL}'],
                             capture_output=True, timeout=10)
     return result.returncode == 0
 
 def pause_auto():
-    if NATIVE_BRIDGE:
+    if NATIVE_BRIDGE or WINDOWS:
         PAUSED_ROTATION.write_text('{"resume":true}')
-        PAUSED_ROTATION.chmod(0o600)
+        private(PAUSED_ROTATION)
         return True
     running = auto_running()
     if running:
         PAUSED_ROTATION.write_text('{"resume":true}')
-        PAUSED_ROTATION.chmod(0o600)
+        private(PAUSED_ROTATION)
         try:
             subprocess.run(['/bin/launchctl', 'bootout', f'gui/{os.getuid()}/{AUTO_LABEL}'],
                            capture_output=True, timeout=10, check=True)
@@ -193,7 +261,7 @@ def pause_auto():
     return running
 
 def resume_auto(was_running):
-    if NATIVE_BRIDGE:
+    if NATIVE_BRIDGE or WINDOWS:
         PAUSED_ROTATION.unlink(missing_ok=True)
         return
     if was_running and not auto_running():
@@ -202,6 +270,9 @@ def resume_auto(was_running):
                        capture_output=True, timeout=10, check=True)
     if was_running:
         PAUSED_ROTATION.unlink(missing_ok=True)
+
+# Official Claude authorization links only. The Windows CLI (2.1.x) prints the claude.com one.
+LOGIN_URL_PREFIXES = ('https://claude.ai/oauth/authorize?',) + (('https://claude.com/cai/oauth/authorize?',) if WINDOWS else ())
 
 def login_worker(target, alias, plan_role=None, expected_email=None):
     global LOGIN_PROCESS
@@ -221,15 +292,21 @@ def login_worker(target, alias, plan_role=None, expected_email=None):
         args = [CLAUDE, 'auth', 'login', '--claudeai']
         if wanted or expected_email:
             args += ['--email', wanted['email'] if wanted else expected_email]
-        env = dict(os.environ, PATH=str(Path.home() / '.local/bin') + ':/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin')
-        for key in ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR'):
-            env.pop(key, None)
-        env.pop('CLAUDE_SECURESTORAGE_CONFIG_DIR', None)
-        env['CLAUDE_CONFIG_DIR'] = str(POOL)
+        if WINDOWS:
+            # The unmodified CLI opens the default browser itself; its fallback link is shown as on the Mac.
+            env = windows_env()
+            extra = {'encoding': 'utf-8', 'errors': 'replace', 'creationflags': NO_WINDOW}
+        else:
+            env = dict(os.environ, PATH=str(Path.home() / '.local/bin') + ':/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin')
+            for key in ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR'):
+                env.pop(key, None)
+            env.pop('CLAUDE_SECURESTORAGE_CONFIG_DIR', None)
+            env['CLAUDE_CONFIG_DIR'] = str(POOL)
+            extra = {}
         with LOCK:
             LOGIN.update(status='waiting', message='Choose and authorize the Claude account in your browser. Automatic rotation is paused during sign-in.')
         process = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, text=True, cwd=Path.home(), env=env)
+                                   stderr=subprocess.STDOUT, text=True, cwd=Path.home(), env=env, **extra)
         LOGIN_PROCESS = process
         if LOGIN_CANCEL.is_set():
             process.terminate()
@@ -239,7 +316,7 @@ def login_worker(target, alias, plan_role=None, expected_email=None):
         try:
             for line in process.stdout:
                 for url in re.findall(r'https://[^\s\x1b]+', line):
-                    if url.startswith('https://claude.ai/oauth/authorize?'):
+                    if url.startswith(LOGIN_URL_PREFIXES):
                         with LOCK:
                             LOGIN['url'] = url
             code = process.wait()
@@ -381,6 +458,67 @@ def action(body):
         finally:
             ACTION_LOCK.release()
 
+def rotation_log():
+    default = DATA / 'rotation.jsonl' if WINDOWS else Path.home() / 'Library/Logs/com.fluks.claude-swap-auto.log'
+    return Path(os.environ.get('CLAUDE_POOL_ROTATION_LOG', str(default)))
+
+def rotate():
+    """One rotation decision. Windows runs this in-process, as the Mac's bridge does (native_bridge.rotate)."""
+    if not ACTION_LOCK.acquire(blocking=False):
+        return {'skipped': 'account-action-in-progress', 'events': []}
+    try:
+        if PAUSED_ROTATION.exists():
+            return {'skipped': 'sign-in-paused', 'events': []}
+        # Claude Swap uses exit 2 for staying put and 3 for a blocked fleet.
+        output = cli([CSWAP, 'auto', '--once', '--json'], timeout=100, allowed_return_codes=(0, 2, 3))
+        events = []
+        for line in output.splitlines():
+            try:
+                value = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(value, dict):
+                events.append({k: value[k] for k in ('event', 'ts', 'from', 'to', 'reason', 'detail', 'account') if k in value})
+        if not any(event.get('event') in ('switch', 'no-switch') for event in events):
+            raise ValueError('Rotation check did not return a valid decision')
+        read_accounts()
+        return {'events': events}
+    finally:
+        ACTION_LOCK.release()
+
+def heartbeat(kind, state='ok', error=None):
+    payload = {'time': time.time(), 'state': state}
+    if error:
+        payload['error'] = error
+    path = DATA / (kind + '-heartbeat.json')
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(payload))
+    private(tmp)
+    tmp.replace(path)
+
+def rotation_worker():
+    """Windows: the Mac's Docker rotation worker (workers.py) as a server thread. Nothing else rotates."""
+    failures = 0
+    while not ROTATION_STOP.is_set():
+        try:
+            result = rotate()
+            log = rotation_log()
+            with log.open('a', encoding='utf-8') as stream:
+                for event in result.get('events', []):
+                    stream.write(json.dumps(event) + '\n')
+            private(log)
+            heartbeat('rotation')
+            print(json.dumps({'worker': 'rotation', 'at': dt.datetime.now(dt.timezone.utc).isoformat(), **result}), flush=True)
+            failures = 0
+        except Exception as exc:
+            failures += 1
+            try:
+                heartbeat('rotation', 'retrying', str(exc)[:300])
+            except OSError:
+                pass
+            print(json.dumps({'worker': 'rotation', 'event': 'retry', 'error': str(exc)[:300], 'failures': failures}), flush=True)
+        ROTATION_STOP.wait(60 if not failures else 20)
+
 def record(accounts):
     # Quota readings come from Claude Swap, the only client that checks Anthropic's
     # rate-limited usage endpoint. Polling it from a second tool used up the active account's budget.
@@ -401,7 +539,7 @@ def record(accounts):
             identity = hashlib.sha256(f"claude-swap:{account.get('number')}:{email}".encode()).hexdigest()[:20]
             con.execute('INSERT OR REPLACE INTO samples VALUES(?,?,?,?,?,?)',
                         (int(stamp // 300) * 300, identity, account.get('alias') or email, (usage.get('fiveHour') or {}).get('pct'), (usage.get('sevenDay') or {}).get('pct'), observed))
-        log = Path(os.environ.get('CLAUDE_POOL_ROTATION_LOG', str(Path.home() / 'Library/Logs/com.fluks.claude-swap-auto.log')))
+        log = rotation_log()
         if log.exists():
             # A bounded tail keeps refresh inexpensive as the service log grows.
             with log.open('rb') as f:
@@ -431,7 +569,9 @@ def refresh():
             with LOCK:
                 MANAGEMENT['error'] = str(exc)
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-        jobs = {pool.submit(fetch_cost): 'cost', pool.submit(fetch_activity): 'activity'}
+        # CodexBar (cost history) is macOS-only; Windows charts use the local transcript scan alone.
+        jobs = {pool.submit(fetch_activity): 'activity'} if WINDOWS else \
+            {pool.submit(fetch_cost): 'cost', pool.submit(fetch_activity): 'activity'}
         for job in concurrent.futures.as_completed(jobs):
             name = jobs[job]
             try:
@@ -458,7 +598,7 @@ def refresh():
             STATE['updatedAt'] = dt.datetime.now(dt.timezone.utc).isoformat()
         tmp = CACHE.with_suffix('.tmp')
         tmp.write_text(json.dumps(STATE))
-        tmp.chmod(0o600)
+        private(tmp)
         tmp.replace(CACHE)
 
 def poll():
@@ -484,6 +624,7 @@ class Handler(BaseHTTPRequestHandler):
                 result['actionBusy'] = ACTION_LOCK.locked()
                 result['csrf'] = CSRF
                 result['uiVersion'] = UI_VERSION
+                result['platform'] = sys.platform  # 'win32' hides the Chats view and cost figures
             if REMOTE_BRIDGE:
                 # The collector owns the cache; the web process only reads it.
                 if CACHE.exists():
@@ -501,7 +642,7 @@ class Handler(BaseHTTPRequestHandler):
                 result['samples'] = [dict(zip(('timestamp', 'account', 'label', 'session', 'weekly', 'observed'), row)) for row in con.execute('SELECT * FROM samples ORDER BY bucket')]
                 result['events'] = [json.loads(row[0]) for row in con.execute('SELECT payload FROM events ORDER BY stamp DESC LIMIT 100')]
             content, mime = json.dumps(result).encode(), 'application/json'
-        elif path == '/api/chats':
+        elif path == '/api/chats' and not WINDOWS:  # Chats reads macOS processes; hidden on Windows
             result, status = fetch_chats()
             content = json.dumps(result).encode()
             self.send_response(status)
@@ -542,7 +683,7 @@ class Handler(BaseHTTPRequestHandler):
         if host not in allowed or self.headers.get('Origin') != 'http://' + host or not secrets.compare_digest(self.headers.get('X-Dashboard-Token', ''), CSRF):
             self.send_error(403)
             return
-        if self.path not in ('/api/accounts/action', '/api/chats/stop'):
+        if self.path not in (('/api/accounts/action',) if WINDOWS else ('/api/accounts/action', '/api/chats/stop')):
             self.send_error(404)
             return
         try:
@@ -578,7 +719,40 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
-if __name__ == '__main__':
+class LocalServer(ThreadingHTTPServer):
+    """On Windows SO_REUSEADDR would let a second copy share the port and rotate twice. A plain bind refuses a
+    second copy (and an SO_REUSEADDR hijack) but, unlike SO_EXCLUSIVEADDRUSE, still binds while closed
+    connections from the previous run sit in TIME_WAIT, so a restart works at once."""
+    if WINDOWS:
+        allow_reuse_address = False
+
+def windows_log():
+    """pythonw has no console: write output to the data folder, keeping one previous log."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return  # started from a terminal
+    log = DATA / 'server.log'
+    try:
+        if log.exists() and log.stat().st_size > 5_000_000:
+            log.replace(DATA / 'server.log.1')
+    except OSError:
+        pass
+    stream = open(log, 'a', encoding='utf-8', buffering=1)
+    sys.stdout = sys.stderr = stream
+
+def serve_windows():
+    windows_log()
+    # Bind first: a second copy stops here, before it could start a second rotation thread.
+    http = LocalServer(('127.0.0.1', 8080), Handler)
+    if PAUSED_ROTATION.exists():
+        resume_auto(True)  # a sign-in interrupted by a restart
+    threading.Thread(target=poll, daemon=True).start()
+    threading.Thread(target=rotation_worker, daemon=True).start()
+    print(f'{dt.datetime.now().isoformat(timespec="seconds")} Claude usage dashboard (Windows, pid {os.getpid()}): http://127.0.0.1:8080', flush=True)
+    http.serve_forever()
+
+if __name__ == '__main__' and WINDOWS:
+    serve_windows()
+elif __name__ == '__main__':
     if not REMOTE_BRIDGE and PAUSED_ROTATION.exists():
         resume_auto(True)
     if RUNTIME == 'native':

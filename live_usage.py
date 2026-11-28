@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -61,6 +62,13 @@ def parse_windows(stdout):
     return windows or None
 
 
+def claude_binary():
+    if sys.platform == 'win32':
+        # Windows: wherever PATH finds it (the native installer uses %USERPROFILE%\.local\bin\claude.exe).
+        return shutil.which('claude') or str(Path.home() / '.local/bin/claude.exe')
+    return str(Path.home() / '.local/bin/claude')
+
+
 def read_live_usage(access_token):
     """Claude Swap's usage dict for this token, read from one real Claude Code turn, or None."""
     from claude_swap import oauth
@@ -68,9 +76,11 @@ def read_live_usage(access_token):
     scratch = tempfile.mkdtemp(prefix='cswap-live-usage-')
     env['CLAUDE_CONFIG_DIR'] = scratch
     env['CLAUDE_CODE_OAUTH_TOKEN'] = access_token  # env only: never argv, never logged
+    extra = {'encoding': 'utf-8', 'creationflags': subprocess.CREATE_NO_WINDOW} if sys.platform == 'win32' else {}
     try:
-        done = subprocess.run([str(Path.home() / '.local/bin/claude'), *_ARGS], stdin=subprocess.DEVNULL,
-                              capture_output=True, text=True, errors='replace', timeout=TIMEOUT_S, cwd=scratch, env=env)
+        done = subprocess.run([claude_binary(), *_ARGS], stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, errors='replace', timeout=TIMEOUT_S, cwd=scratch, env=env,
+                              **extra)
         # The event still arrives on some error exits, so the exit code is ignored.
         windows = parse_windows(done.stdout or '')
         return oauth.build_usage_result(windows) if windows else None
@@ -82,6 +92,9 @@ def read_live_usage(access_token):
 
 
 def blocks_path():
+    if sys.platform == 'win32':
+        # Windows: the laptop's own Claude config folder instead of the Mac's ~/.claude-cli-pool.
+        return Path(os.environ.get('CLAUDE_CONFIG_DIR') or Path.home() / '.claude') / 'usage-blocks.json'
     return Path.home() / '.claude-cli-pool' / 'usage-blocks.json'
 
 

@@ -1,25 +1,60 @@
 import importlib.util
 import json
+import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 
-class RecordedHistoryTests(unittest.TestCase):
+def load_server():
+    spec = importlib.util.spec_from_file_location('dashboard_server', Path(__file__).with_name('server.py'))
+    server = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(server)
+    return server
+
+
+class ServerTestCase(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.home = Path(self.directory.name)
         self.home_patch = patch('pathlib.Path.home', return_value=self.home)
         self.home_patch.start()
-        spec = importlib.util.spec_from_file_location('dashboard_server', Path(__file__).with_name('server.py'))
-        self.server = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(self.server)
+        # Windows keeps data in %LOCALAPPDATA%; point that at the temporary folder as well.
+        self.env_patch = patch.dict(os.environ, {'LOCALAPPDATA': str(self.home / 'AppData' / 'Local')})
+        self.env_patch.start()
+        for key in ('CLAUDE_POOL_DATA_DIR', 'CLAUDE_POOL_ROTATION_LOG', 'CLAUDE_CONFIG_DIR', 'CLAUDE_POOL_BRIDGE_URL'):
+            os.environ.pop(key, None)
+        self.server = load_server()
 
     def tearDown(self):
+        self.env_patch.stop()
         self.home_patch.stop()
         self.directory.cleanup()
 
+    def serve(self):
+        from http.server import ThreadingHTTPServer
+        import threading
+        http=ThreadingHTTPServer(('127.0.0.1',0),self.server.Handler)
+        threading.Thread(target=http.serve_forever,daemon=True).start()
+        self.addCleanup(http.server_close);self.addCleanup(http.shutdown)
+        return http.server_port
+
+    def call(self,port,path,body=None,token=None,origin='http://127.0.0.1:8080'):
+        import urllib.request
+        import urllib.error
+        headers={'Host':'127.0.0.1:8080','Content-Type':'application/json','Origin':origin}
+        if token is not None:headers['X-Dashboard-Token']=token
+        request=urllib.request.Request(f'http://127.0.0.1:{port}{path}',data=None if body is None else json.dumps(body).encode(),headers=headers)
+        try:
+            with urllib.request.urlopen(request) as response:return response.status,json.load(response)
+        except urllib.error.HTTPError as error:
+            try:return error.code,json.load(error)
+            except ValueError:return error.code,None
+
+
+class RecordedHistoryTests(ServerTestCase):
     def accounts(self, status='ok'):
         stamp = self.server.dt.datetime.now(self.server.dt.timezone.utc).isoformat()
         return [{'number': 1, 'email': 'test@example.com', 'alias': 'Work', 'usageStatus': status,
@@ -46,8 +81,8 @@ class RecordedHistoryTests(unittest.TestCase):
             self.assertEqual(con.execute('SELECT count(*) FROM samples').fetchone()[0], 0)
 
     def test_switch_log_is_deduplicated_and_excludes_unexpected_fields(self):
-        log = self.home / 'Library/Logs/com.fluks.claude-swap-auto.log'
-        log.parent.mkdir(parents=True)
+        log = self.server.rotation_log()
+        log.parent.mkdir(parents=True, exist_ok=True)
         event = {'event': 'switch', 'ts': '2026-11-02T10:00:00Z', 'from': {'number': 1},
                  'to': {'number': 2}, 'reason': 'limit', 'access_token': 'should-never-be-stored'}
         log.write_text('invalid JSON\n' + json.dumps(event) + '\n' + json.dumps(event) + '\n')
@@ -172,26 +207,7 @@ class RecordedHistoryTests(unittest.TestCase):
             self.assertEqual(roles['ultra@example.com|ultra-org'],'ultra')
 
 
-    def serve(self):
-        from http.server import ThreadingHTTPServer
-        import threading
-        http=ThreadingHTTPServer(('127.0.0.1',0),self.server.Handler)
-        threading.Thread(target=http.serve_forever,daemon=True).start()
-        self.addCleanup(http.server_close);self.addCleanup(http.shutdown)
-        return http.server_port
-
-    def call(self,port,path,body=None,token=None,origin='http://127.0.0.1:8080'):
-        import urllib.request
-        import urllib.error
-        headers={'Host':'127.0.0.1:8080','Content-Type':'application/json','Origin':origin}
-        if token is not None:headers['X-Dashboard-Token']=token
-        request=urllib.request.Request(f'http://127.0.0.1:{port}{path}',data=None if body is None else json.dumps(body).encode(),headers=headers)
-        try:
-            with urllib.request.urlopen(request) as response:return response.status,json.load(response)
-        except urllib.error.HTTPError as error:
-            try:return error.code,json.load(error)
-            except ValueError:return error.code,None
-
+    @unittest.skipIf(sys.platform == 'win32', 'Chats reads macOS processes; Windows hides it (see WindowsServerTests)')
     def test_chats_view_is_proxied_through_the_bridge(self):
         port=self.serve()
         with patch.object(self.server,'REMOTE_BRIDGE',True),patch('bridge_client.request',return_value={'chats':[],'totals':{'chats':0}}) as request:
@@ -202,6 +218,7 @@ class RecordedHistoryTests(unittest.TestCase):
             status,value=self.call(port,'/api/chats')
         self.assertEqual(status,502);self.assertIn('unavailable',value['error'])
 
+    @unittest.skipIf(sys.platform == 'win32', 'Chats reads macOS processes; Windows hides it (see WindowsServerTests)')
     def test_chat_stop_needs_the_dashboard_token_and_forwards_only_the_session_id(self):
         port=self.serve()
         body={'sessionId':'local_aaaaaaaa-0000-4000-8000-000000000001','pid':1}
@@ -217,6 +234,7 @@ class RecordedHistoryTests(unittest.TestCase):
         self.assertEqual(status,400);self.assertIn('nothing was stopped',value['error'])
 
 
+    @unittest.skipIf(sys.platform == 'win32', 'Chats reads macOS processes; Windows hides it (see WindowsServerTests)')
     def test_without_the_bridge_the_server_uses_the_local_chats_module(self):
         import chats
         port=self.serve()
@@ -226,6 +244,133 @@ class RecordedHistoryTests(unittest.TestCase):
             status,_=self.call(port,'/api/chats/stop',{'sessionId':'local_x','pid':5},token=self.server.CSRF)
         self.assertEqual(status,200);snapshot.assert_called_once()
         stop.assert_called_once_with({'sessionId':'local_x'});request.assert_not_called()
+
+
+@unittest.skipUnless(sys.platform == 'win32', 'Windows paths')
+class WindowsServerTests(ServerTestCase):
+    """Windows runs natively: launcher with Claude Swap's Python, rotation thread, no Chats, no CodexBar."""
+    def test_data_folder_is_localappdata(self):
+        self.assertEqual(self.server.DATA, self.home / 'AppData' / 'Local' / 'claude-usage-dashboard')
+        self.assertEqual(self.server.rotation_log(), self.server.DATA / 'rotation.jsonl')
+        self.server.private(self.server.DATA / 'missing-file')  # chmod failures never escape on Windows
+
+    def test_cswap_always_runs_the_launcher_with_claude_swaps_python(self):
+        cswap = Path(self.server.CSWAP)
+        self.assertEqual(cswap.name, 'python.exe')
+        self.assertEqual(cswap.parent.parent.name, 'claude-swap')
+        self.assertEqual(self.server.windows_command([self.server.CSWAP, 'list', '--json']),
+                         [self.server.CSWAP, self.server.LAUNCHER, 'list', '--json'])
+        self.assertEqual(Path(self.server.LAUNCHER).name, 'pool_launcher.py')
+        self.assertEqual(self.server.windows_command([self.server.CLAUDE, 'auth', 'status']), [self.server.CLAUDE, 'auth', 'status'])
+
+    def test_cli_uses_fixed_arguments_and_a_clean_environment(self):
+        import subprocess
+        done = subprocess.CompletedProcess([], 0, '{}', '')
+        with patch.dict(os.environ, {'ANTHROPIC_API_KEY': 'x', 'CLAUDE_CODE_OAUTH_TOKEN': 'x', 'CLAUDE_SECURESTORAGE_CONFIG_DIR': 'x'}), \
+             patch.object(self.server.subprocess, 'run', return_value=done) as run:
+            self.server.cli([self.server.CSWAP, 'priority'])
+        args, kwargs = run.call_args.args[0], run.call_args.kwargs
+        self.assertEqual(args, [self.server.CSWAP, self.server.LAUNCHER, 'priority'])
+        self.assertEqual(kwargs['creationflags'], subprocess.CREATE_NO_WINDOW)
+        self.assertNotIn('shell', kwargs)
+        env = kwargs['env']
+        for key in ('ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_SECURESTORAGE_CONFIG_DIR', 'CLAUDE_CONFIG_DIR'):
+            self.assertNotIn(key, env)
+        self.assertEqual(self.server.POOL, self.home / '.claude')
+
+    def test_a_configured_config_folder_is_kept(self):
+        with patch.dict(os.environ, {'CLAUDE_CONFIG_DIR': str(self.home / 'custom')}):
+            server = load_server()
+            self.assertEqual(server.POOL, self.home / 'custom')
+            self.assertEqual(server.windows_env()['CLAUDE_CONFIG_DIR'], str(self.home / 'custom'))
+
+    def test_errors_are_redacted(self):
+        import subprocess
+        failed = subprocess.CompletedProcess([], 1, '', 'bad Bearer abc123 and sk-ant-secret')
+        with patch.object(self.server.subprocess, 'run', return_value=failed):
+            with self.assertRaises(ValueError) as error:
+                self.server.cli([self.server.CSWAP, 'list'])
+        self.assertNotIn('abc123', str(error.exception))
+        self.assertNotIn('sk-ant-secret', str(error.exception))
+
+    def test_sign_in_pauses_the_rotation_thread_with_the_marker(self):
+        self.assertTrue(self.server.pause_auto())
+        self.assertTrue(self.server.PAUSED_ROTATION.exists())
+        with patch.object(self.server, 'cli') as command:
+            self.assertEqual(self.server.rotate(), {'skipped': 'sign-in-paused', 'events': []})
+            command.assert_not_called()
+        self.server.resume_auto(True)
+        self.assertFalse(self.server.PAUSED_ROTATION.exists())
+
+    def test_rotation_waits_for_account_actions(self):
+        self.server.ACTION_LOCK.acquire()
+        try:
+            with patch.object(self.server, 'cli') as command:
+                self.assertEqual(self.server.rotate()['skipped'], 'account-action-in-progress')
+                command.assert_not_called()
+        finally:
+            self.server.ACTION_LOCK.release()
+
+    def test_rotation_thread_logs_decisions_without_extra_fields(self):
+        output = json.dumps({'event': 'no-switch', 'ts': '2026-11-28T16:00:00Z', 'reason': 'below-threshold', 'access_token': 'never-stored'}) + '\nnot json\n'
+        self.server.ROTATION_STOP.wait = lambda timeout: self.server.ROTATION_STOP.set()  # one pass only
+        with patch.object(self.server, 'cli', return_value=output) as command, \
+             patch.object(self.server, 'read_accounts', return_value=[]):
+            self.server.rotation_worker()
+        self.assertEqual(command.call_args.args[0], [self.server.CSWAP, 'auto', '--once', '--json'])
+        self.assertEqual(command.call_args.kwargs['allowed_return_codes'], (0, 2, 3))
+        lines = self.server.rotation_log().read_text().splitlines()
+        self.assertEqual([json.loads(line)['event'] for line in lines], ['no-switch'])
+        self.assertNotIn('never-stored', lines[0])
+        beat = json.loads((self.server.DATA / 'rotation-heartbeat.json').read_text())
+        self.assertEqual(beat['state'], 'ok')
+        self.assertFalse(self.server.ACTION_LOCK.locked())
+
+    def test_rotation_without_a_decision_is_retried_not_logged(self):
+        self.server.ROTATION_STOP.wait = lambda timeout: self.server.ROTATION_STOP.set()
+        with patch.object(self.server, 'cli', return_value='{"event":"debug"}\n'):
+            self.server.rotation_worker()
+        self.assertFalse(self.server.rotation_log().exists())
+        self.assertEqual(json.loads((self.server.DATA / 'rotation-heartbeat.json').read_text())['state'], 'retrying')
+
+    def test_refresh_does_not_call_codexbar(self):
+        with patch.object(self.server, 'read_accounts', return_value=[]), \
+             patch.object(self.server, 'fetch_cost', side_effect=AssertionError('CodexBar is macOS-only')) as cost, \
+             patch.object(self.server, 'fetch_activity', return_value={'buckets': []}):
+            self.server.refresh()
+        cost.assert_not_called()
+        self.assertEqual(self.server.STATE['errors'], {})
+        self.assertIsNone(self.server.STATE['cost'])
+
+    def test_chats_routes_are_hidden_and_platform_is_reported(self):
+        port = self.serve()
+        self.assertEqual(self.call(port, '/api/chats')[0], 404)
+        self.assertEqual(self.call(port, '/api/chats/stop', {'sessionId': 'local_x'}, token=self.server.CSRF)[0], 404)
+        status, value = self.call(port, '/api/data')
+        self.assertEqual(status, 200)
+        self.assertEqual(value['platform'], 'win32')
+
+    def test_login_link_from_the_windows_cli_is_recognised(self):
+        self.assertTrue('https://claude.com/cai/oauth/authorize?code=true'.startswith(self.server.LOGIN_URL_PREFIXES))
+        self.assertFalse('https://example.com/oauth/authorize?x'.startswith(self.server.LOGIN_URL_PREFIXES))
+
+    def test_a_second_server_cannot_share_the_port(self):
+        first = self.server.LocalServer(('127.0.0.1', 0), self.server.Handler)
+        self.addCleanup(first.server_close)
+        with self.assertRaises(OSError):
+            self.server.LocalServer(('127.0.0.1', first.server_port), self.server.Handler)
+
+    def test_a_restart_binds_while_old_connections_are_in_time_wait(self):
+        import threading
+        first = self.server.LocalServer(('127.0.0.1', 0), self.server.Handler)
+        port = first.server_port
+        threading.Thread(target=first.serve_forever, daemon=True).start()
+        for _ in range(3):
+            self.assertEqual(self.call(port, '/health')[0], 200)  # the server closes these first: TIME_WAIT
+        first.shutdown()
+        first.server_close()
+        second = self.server.LocalServer(('127.0.0.1', port), self.server.Handler)
+        second.server_close()
 
 
 if __name__ == '__main__':

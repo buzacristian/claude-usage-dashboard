@@ -11,6 +11,10 @@ import unittest.mock
 import http.client as http_client_module
 from unittest.mock import patch
 from http.server import ThreadingHTTPServer
+import sys
+
+if sys.platform == 'win32':
+    raise unittest.SkipTest('The native bridge and Chats are macOS-only (Keychain, launchctl, ps); not used on Windows.')
 
 class BridgeTests(unittest.TestCase):
     def setUp(self):

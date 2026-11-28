@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {accountState,readingDelay,selectedDays,periodDays,activityRows,hoursOf,usageByAccount,UNLINKED,total,usage,aggregateModels,modelTimeline,maskEmail,maskText,peakRow,dayLabel,hourLabel,poolHeadroom,type Account,type Activity} from './data';
+import {accountState,readingDelay,selectedDays,periodDays,activityRows,hoursOf,usageByAccount,UNLINKED,total,usage,aggregateModels,modelTimeline,maskEmail,maskText,peakRow,dayLabel,hourLabel,poolHeadroom,historySource,NO_COST,type Account,type Activity} from './data';
 const account=(changes:Partial<Account>={}):Account=>({number:1,email:'test@example.com',active:false,usageStatus:'ok',...changes});
 describe('account availability',()=>{
  it('never labels an exhausted five-hour account available',()=>expect(accountState(account({usage:{fiveHour:{pct:100},sevenDay:{pct:60}}})).label).toBe('Session limit'));
@@ -82,4 +82,12 @@ describe('stop dialog',()=>{
  it('the request goes out on confirm, once, even on a double click',()=>{const {state,sent}=run([{type:'ask',chat:chat({pid:7})},{type:'confirm'},{type:'confirm'},{type:'cancel'},{type:'ask',chat:chat({pid:8})},{type:'confirm'}]);expect(sent).toEqual([7]);expect(state.sending).toBe(true);expect(state.asking?.pid).toBe(7);});
  it('a confirm without an open dialog sends nothing',()=>expect(run([{type:'confirm'}]).sent).toEqual([]));
  it('the dialog closes when the request finishes',()=>expect(run([{type:'ask',chat:chat()},{type:'confirm'},{type:'done'}]).state).toEqual(STOP_IDLE));
+});
+describe('Windows history source (no CodexBar)',()=>{
+ const activity:Activity={days:31,buckets:[[new Date('2026-11-03T10:00:00').getTime()/1000,'org-a','claude-opus-5-5',1,2,3,4],[new Date('2026-11-03T11:00:00').getTime()/1000,null,'claude-opus-5-5',10,0,0,0]]};
+ const cost=[{date:'2026-11-03',totalTokens:999,totalCost:5}];
+ it('keeps CodexBar totals for All accounts on the Mac',()=>expect(historySource('all',cost,activity)).toBe(cost));
+ it('builds All accounts from every local session on Windows, without a cost',()=>{const rows=historySource('all',undefined,activity,true)!;expect(rows).toHaveLength(1);expect(rows[0].totalTokens).toBe(20);expect(rows[0].totalCost).toBeUndefined();});
+ it('still filters one account from the scan',()=>expect(historySource('org-a',undefined,activity,true)![0].totalTokens).toBe(10));
+ it('labels the missing cost plainly',()=>expect(NO_COST).toBe('Not available on this laptop'));
 });

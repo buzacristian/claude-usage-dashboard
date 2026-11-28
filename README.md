@@ -121,3 +121,40 @@ Usage analytics includes a stacked daily model timeline and a model table (token
 Already collected: daily aggregate input/output/cache-write/cache-read tokens, model/day totals and estimates, per-account quota/reset readings, sample timestamps, and recorded switch timestamps/from/to/reasons. Rotation JSONL additionally records operational decisions such as no switch, cooldown, and errors.
 
 Not currently collected: request latency/count, tool calls, retries, project/session grouping, and per-model input/output/cache splits. Project/session grouping may be available from the local scanner but is not requested by this collector. Reliable account-level token attribution needs account identity recorded with requests; shared transcript history does not supply that guarantee. API-equivalent estimates are not subscription charges.
+
+## Windows
+
+A Windows laptop runs the same dashboard natively, without Docker or the macOS bridge. The Windows code paths sit beside the Mac ones (`sys.platform == 'win32'`); the Mac setup above is unchanged. Setup steps: `SETUP-WINDOWS.md`.
+
+### How it runs
+
+- One hidden process: the Task Scheduler task **Claude usage dashboard** starts `pythonw.exe server.py` (the same Python 3.14 that Claude Swap's tool environment uses; the server needs only the standard library) at the owner's logon, as the owner, without admin rights. It serves `frontend\dist` on 127.0.0.1:8080 only, with the same anti-CSRF token, Origin/Host checks and fixed argument lists.
+- A refresh thread reads `cswap list --json` and the local transcript scan (`activity.py`) once a minute, as the Mac collector does.
+- **Rotation runs inside the server.** A second thread calls `cswap auto --once --json` every 60 seconds (the logic of `native_bridge.rotate()` and the Docker `rotation` worker), appends the decisions to `rotation.jsonl` and writes `rotation-heartbeat.json`. Sign-ins and account actions pause it with the same `rotation-paused.json` marker; a leftover marker is cleared at start. There is no `cswap auto` task. Do not start `cswap auto` as well.
+- Claude Swap is exactly 0.29.0 (`uv tool install claude-swap==0.29.0`; never upgrade). The server always runs it as `<uv tool dir>\claude-swap\Scripts\python.exe pool_launcher.py …`, never as plain `cswap`. The launcher keeps the version check, the 429 trust extension and `live_usage.install()`; it skips only the Keychain renames, which do not exist on Windows.
+- Config folder: the laptop's own Claude folder, `%USERPROFILE%\.claude` (or `CLAUDE_CONFIG_DIR` if that is set). The dashboard never sets `CLAUDE_CONFIG_DIR` itself, because that moves `.claude.json` out of the home folder. `claude` is found on PATH (the native installer puts it in `%USERPROFILE%\.local\bin`).
+- Data folder: `%LOCALAPPDATA%\claude-usage-dashboard` (`history.sqlite3`, `last-good.json`, `rotation.jsonl`, `pool-roles.json`, heartbeat, and `server.log`, which moves to `server.log.1` at 5 MB). `chmod` calls cannot fail there.
+- Only one copy can run: the server binds port 8080 without address reuse, so a second copy exits before it could start a second rotation thread.
+- **Connect account** and **Sign in again** run the unmodified `claude auth login --claudeai`, which opens the default browser itself; the dashboard also shows the official authorization link the CLI prints (`claude.com/cai/oauth/authorize` on CLI 2.1.x). Then `cswap add` saves the login, as on the Mac.
+
+### Differences from the Mac
+
+- **No API-equivalent cost.** CodexBar is macOS-only and the code has no model prices, so cost figures read "Not available on this laptop". Token charts, model mix and **All accounts** totals come from the local transcript scan instead of CodexBar.
+- **No Chats view.** It reads Claude Desktop's macOS processes and folders; it is hidden on Windows and `/api/chats` answers 404.
+- **No separate CLI pool folder.** Switching accounts changes the login of every Claude Code CLI session on this laptop. Claude Desktop keeps its own login.
+- No `claude-pool` / `cswap-pool` wrappers and no quota-check log (`usage_calls.py` has nothing to read). Plain `cswap` is the unpatched tool; for manual commands use the launcher, for example `& "$env:APPDATA\uv\tools\claude-swap\Scripts\python.exe" pool_launcher.py list`. Never run `/usage`, `/logout` or `claude auth logout`.
+- Task Scheduler's "restart on failure" (every minute, up to 999 times) is set, but it reacts only to a failed launch, not to a process that exits with an error (tested 2026-11-28: a stopped server stayed down). The task therefore also has a time trigger that repeats every minute indefinitely, and its logon trigger repeats every minute too. With "do not start a new instance" these only start the server when none is running, so a crashed server is back within about a minute.
+
+### Restart and rebuild
+
+```powershell
+schtasks /End /TN "Claude usage dashboard"
+schtasks /Run /TN "Claude usage dashboard"
+Get-CimInstance Win32_Process | Where-Object CommandLine -like '*claude-usage-dashboard\server.py*' | Select-Object ProcessId
+Get-Content "$env:LOCALAPPDATA\claude-usage-dashboard\server.log" -Tail 50
+Get-Content "$env:LOCALAPPDATA\claude-usage-dashboard\rotation.jsonl" -Tail 5
+```
+
+After source changes: `cd frontend; npm ci; npm run build`, then restart the task. Exactly one server process should be listed.
+
+Tests (no network calls): `& "$env:APPDATA\uv\tools\claude-swap\Scripts\python.exe" -m unittest discover -p "test_*.py" -v` from this folder, and `npm test` in `frontend`. macOS-only tests (bridge, Chats, Keychain scoping) are skipped on Windows with a reason; `WindowsServerTests`, `WindowsLiveUsageTests` and the Windows pool tests cover the Windows paths.

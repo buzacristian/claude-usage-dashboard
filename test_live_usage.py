@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -104,7 +105,8 @@ class LiveUsageTests(unittest.TestCase):
                                      'CLAUDE_CODE_PLUGIN_DIR_WATCH': 'x', 'CLAUDE_CONFIG_DIR': '/pool', 'KEEP_ME': '1'}):
             live_usage.read_live_usage(TOKEN)
         argv, kwargs = self.run.call_args.args[0], self.run.call_args.kwargs
-        self.assertEqual(argv[0], str(self.home / '.local/bin/claude'))
+        expected = live_usage.claude_binary() if sys.platform == 'win32' else str(self.home / '.local/bin/claude')
+        self.assertEqual(argv[0], expected)
         self.assertFalse(any(TOKEN in arg for arg in argv))
         env = kwargs['env']
         self.assertEqual(env['CLAUDE_CODE_OAUTH_TOKEN'], TOKEN)
@@ -134,7 +136,8 @@ class LiveUsageTests(unittest.TestCase):
         self.assertNotIn('person@example.com', line)
         self.assertNotIn(TOKEN, line)
         path = live_usage.blocks_path()
-        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        if sys.platform != 'win32':  # Windows has no POSIX permission bits
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertNotIn(TOKEN, path.read_text())
 
     def test_inside_a_block_the_endpoint_is_not_called(self):
@@ -242,6 +245,41 @@ class LiveUsageTests(unittest.TestCase):
                              (switcher, 'CLAUDE_CODE_KEYCHAIN_SERVICE')):
             stack.enter_context(patch.object(module, name, getattr(module, name)))
         return stack
+
+
+@unittest.skipUnless(sys.platform == 'win32', 'Windows paths')
+class WindowsLiveUsageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.home = Path(self.temp.name)
+        self.contexts = [patch('pathlib.Path.home', return_value=self.home), patch.dict(os.environ)]
+        for context in self.contexts:
+            context.start()
+        os.environ.pop('CLAUDE_CONFIG_DIR', None)
+
+    def tearDown(self):
+        for context in reversed(self.contexts):
+            context.stop()
+        self.temp.cleanup()
+
+    def test_claude_is_found_on_path(self):
+        with patch('shutil.which', return_value='claude-found-on-path.exe') as which:
+            self.assertEqual(live_usage.claude_binary(), 'claude-found-on-path.exe')
+        which.assert_called_once_with('claude')
+        with patch('shutil.which', return_value=None):
+            self.assertEqual(live_usage.claude_binary(), str(self.home / '.local/bin/claude.exe'))
+
+    def test_blocks_live_in_the_laptop_config_folder(self):
+        self.assertEqual(live_usage.blocks_path(), self.home / '.claude' / 'usage-blocks.json')
+        os.environ['CLAUDE_CONFIG_DIR'] = str(self.home / 'custom')
+        self.assertEqual(live_usage.blocks_path(), self.home / 'custom' / 'usage-blocks.json')
+
+    def test_probe_runs_without_a_console_window(self):
+        run = Mock(return_value=subprocess.CompletedProcess([], 0, stream(EVENT), ''))
+        with patch.object(subprocess, 'run', run):
+            self.assertAlmostEqual(live_usage.read_live_usage(TOKEN)['five_hour']['pct'], 33.0)
+        self.assertEqual(run.call_args.kwargs['creationflags'], subprocess.CREATE_NO_WINDOW)
+        self.assertEqual(run.call_args.kwargs['encoding'], 'utf-8')
 
 
 if __name__ == '__main__':

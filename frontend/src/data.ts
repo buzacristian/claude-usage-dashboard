@@ -5,7 +5,7 @@ export type SwitchEvent = {event:string;ts?:string;stamp?:string;from?:{email?:s
 export type ActivityBucket = [hour:number,organization:string|null,model:string,input:number,output:number,cacheWrite:number,cacheRead:number];
 export type Activity = {scannedAt?:string;days:number;buckets:ActivityBucket[]};
 export type Period = 'today'|'yesterday'|'7'|'14'|'30';
-export type Dashboard = {management:{accounts:Account[];error?:string};cost?:{daily:Daily[]};activity?:Activity|null;errors:Record<string,string>;updatedAt?:string;refreshing:boolean;csrf:string;uiVersion:string;actionBusy:boolean;login:{status:string;message:string;url?:string};events:SwitchEvent[];samples:{timestamp:number;account:string;label:string;weekly?:number}[]};
+export type Dashboard = {platform?:string;management:{accounts:Account[];error?:string};cost?:{daily:Daily[]};activity?:Activity|null;errors:Record<string,string>;updatedAt?:string;refreshing:boolean;csrf:string;uiVersion:string;actionBusy:boolean;login:{status:string;message:string;url?:string};events:SwitchEvent[];samples:{timestamp:number;account:string;label:string;weekly?:number}[]};
 export const COLORS=['#c3bed5','#8c87a3','#73958a','#aa817b','#6c7583'];
 export const MIX=[['cacheReadTokens','Cache reads'],['cacheCreationTokens','Cache writes'],['outputTokens','Output'],['inputTokens','New input']] as const;
 export const fmt=(value?:number|null)=>value==null?'—':new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:2}).format(value);
@@ -93,6 +93,11 @@ export function activityRows(activity:Activity|null|undefined,filter:string,cost
   if(known)row.totalCost=sum;
  }
  return [...rows.values()];
+}
+// Windows has no CodexBar: there 'All accounts' also comes from the transcript scan, and no API equivalent is known.
+export const NO_COST='Not available on this laptop';
+export function historySource(owner:string,cost:Daily[]|undefined,activity:Activity|null|undefined,localOnly=false):Daily[]|undefined{
+ return owner==='all'&&!localOnly?cost:activityRows(activity,owner,cost);
 }
 export function hoursOf(rows:Daily[],date:string):Daily[]{
  const map=new Map(rows.map(r=>[r.date,r]));

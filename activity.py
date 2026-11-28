@@ -6,11 +6,15 @@ Only token counts, model names and timestamps leave this module; never transcrip
 """
 import datetime as dt
 import json
+import os
+import sys
 import threading
 import time
 from pathlib import Path
 
 PROJECTS = Path.home() / '.claude' / 'projects'
+if sys.platform == 'win32' and os.environ.get('CLAUDE_CONFIG_DIR'):
+    PROJECTS = Path(os.environ['CLAUDE_CONFIG_DIR']) / 'projects'  # Windows: the laptop's config folder
 DAYS = 31
 LOCK = threading.Lock()
 FILES = {}     # path -> {'offset', 'size', 'owner', 'session', 'keys', 'buckets'}
