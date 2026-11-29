@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>CLAUDE_POOL_BRIDGE_TOKEN_FILE</key>
+		<string>__HOME__/.local/share/claude-usage-dashboard/docker/bridge-token</string>
+		<key>PATH</key>
+		<string>__HOME__/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>com.fluks.claude-pool-bridge</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>__HOME__/.local/share/uv/tools/claude-swap/bin/python</string>
+		<string>__REPO__/native_bridge.py</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>__HOME__/Library/Logs/com.fluks.claude-pool-bridge.err</string>
+	<key>StandardOutPath</key>
+	<string>__HOME__/Library/Logs/com.fluks.claude-pool-bridge.log</string>
+	<key>ThrottleInterval</key>
+	<integer>15</integer>
+	<key>WorkingDirectory</key>
+	<string>__REPO__</string>
+</dict>
+</plist>

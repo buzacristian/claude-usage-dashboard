@@ -1,0 +1,2 @@
+#!/bin/zsh
+exec __HOME__/.local/share/uv/tools/claude-swap/bin/python __REPO__/pool_launcher.py "$@"

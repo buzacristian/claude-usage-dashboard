@@ -12,6 +12,24 @@ Docker Desktop is configured to start at login. `com.fluks.claude-pool-docker` w
 
 The interface uses React 19, HeroUI 3, Lucide, and Recharts. Production assets are built inside the multi-stage Docker image; there are no external font or CDN dependencies. The approved visual reference is the compact dark HeroUI CRM template.
 
+## Mac setup from this repo
+
+The Mac-side pieces are templates under `mac/`, so a fresh Mac can be set up from a clone:
+
+- `mac/bin/claude-pool`, `mac/bin/cswap-pool`: the launchers described under "Desktop / CLI pool separation".
+- `mac/launchd/*.plist`: the `com.fluks.claude-pool-bridge` and `com.fluks.claude-pool-docker` LaunchAgents.
+- `mac/shell/claude-pool.zsh`: the `claude` and `cswap` functions for `~/.zshrc`.
+- `mac/install`: renders the templates (`__HOME__` and `__REPO__` become your home folder and this clone's path) into `~/.local/bin` and `~/Library/LaunchAgents`. The launchers get mode 700.
+
+```sh
+mac/install --dry-run     # show what would be written
+mac/install               # write the files
+```
+
+It refuses to overwrite a file that differs from the rendered one unless you pass `--force`. `--dest-root DIR` renders under `DIR` instead of the real home, for testing. It checks Claude Swap 0.29.0 (installed with `uv tool install claude-swap==0.29.0`), the `claude` binary at `~/.local/bin/claude`, and Docker, and lists what is missing. It does not run `launchctl` and does not edit `~/.zshrc`: it prints the `launchctl bootstrap` commands and the `source <repo>/mac/shell/claude-pool.zsh` line to add yourself.
+
+Two private files stay out of the repo and are never created or printed by the installer: the bridge token file (`~/.local/share/claude-usage-dashboard/docker/bridge-token`, one random line of at least 32 characters, `chmod 600`) and `.env` in the repo root, which must set `CLAUDE_POOL_DATA_PATH` and `CLAUDE_POOL_BRIDGE_TOKEN_PATH` (see `compose.yaml`). `scripts/start-docker-stack` finds the repo from its own location.
+
 ## Data and limitations
 
 The server reads Claude Swap's account quotas, CodexBar's local cost history, and the transcript activity scan once a minute.

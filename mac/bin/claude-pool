@@ -1,0 +1,20 @@
+#!/bin/zsh
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL CLAUDE_CODE_OAUTH_TOKEN CLAUDE_SECURESTORAGE_CONFIG_DIR
+export CLAUDE_CONFIG_DIR=__HOME__/.claude-cli-pool
+
+# Record this session's /api/oauth/usage calls. The filter keeps only those lines, and a session
+# that makes none writes no file. Report: claude-usage-dashboard/usage_calls.py
+usage_log=()
+case "$1" in
+  agents|attach|auth|auto-mode|doctor|gateway|import|install|logs|mcp|plugin|plugins|purge|respawn|rm|setup-token|stop|kill|ultrareview|update|upgrade|-v|--version|-h|--help) ;;
+  *)
+    if (( ! ${@[(I)(-d|-d2e|--debug*)]} )); then
+      calls=$CLAUDE_CONFIG_DIR/usage-calls
+      mkdir -p -m 700 "$calls" 2>/dev/null
+      find "$calls" -name '*.log' -mtime +30 -delete 2>/dev/null
+      usage_log=(--debug-file "$calls/$(date -u +%Y%m%dT%H%M%SZ)-$$.log" --debug=fetchUtilization)
+    fi
+    ;;
+esac
+
+exec __HOME__/.local/bin/claude "${usage_log[@]}" "$@"

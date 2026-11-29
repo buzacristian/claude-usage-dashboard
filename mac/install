@@ -1,0 +1,148 @@
+#!/bin/zsh
+# Render the Mac-side pieces of the Claude CLI pool from the templates in mac/.
+#
+#   mac/install [--dry-run] [--force] [--dest-root DIR] [--repo DIR]
+#
+# Writes ~/.local/bin/claude-pool, ~/.local/bin/cswap-pool and the two LaunchAgent plists in
+# ~/Library/LaunchAgents, with __HOME__ and __REPO__ replaced. It never runs launchctl and never
+# touches ~/.zshrc: it prints those steps for you to run. It never creates or prints the bridge
+# token or .env.
+#
+#   --dry-run        show what would be written, write nothing
+#   --force          overwrite an existing file that differs from the rendered one
+#   --dest-root DIR  write under DIR (DIR/.local/bin, DIR/Library/LaunchAgents) instead of the
+#                    real home folder. File contents still use the real $HOME and the repo path.
+#   --repo DIR       use DIR as the repo path in the rendered files (default: this repo)
+set -eu
+setopt null_glob
+
+here=${0:A:h}
+repo=${here:h}
+dry=0 force=0 dest=""
+
+while (( $# )); do
+  case "$1" in
+    --dry-run) dry=1 ;;
+    --force) force=1 ;;
+    --dest-root) shift; [[ $# -gt 0 ]] || { echo "--dest-root needs a folder" >&2; exit 2; }; dest=$1 ;;
+    --repo) shift; [[ $# -gt 0 ]] || { echo "--repo needs a folder" >&2; exit 2; }; repo=${1:A} ;;
+    -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+home=$HOME
+# The values go into shell scripts and XML, so refuse characters that would break either.
+for v in "$home" "$repo"; do
+  case "$v" in
+    *[[:space:]\&\<\>\"\'\\\|]*) echo "Path contains a space or a special character, which the templates do not support: $v" >&2; exit 2 ;;
+  esac
+done
+root=${dest:+${dest:A}}
+root=${root:-$home}
+
+# --- Prerequisites (reported, not fatal: you may be preparing files before installing them) ---
+missing=0
+need() { echo "  MISSING: $1"; missing=$((missing + 1)); }
+echo "Prerequisites:"
+swap_python=$home/.local/share/uv/tools/claude-swap/bin/python
+if [[ -x $swap_python ]]; then
+  swap_version=$("$swap_python" -c "import importlib.metadata as m; print(m.version('claude-swap'))" 2>/dev/null || true)
+  if [[ $swap_version == 0.29.0 ]]; then
+    echo "  ok: Claude Swap 0.29.0 ($swap_python)"
+  else
+    need "Claude Swap 0.29.0 (found '${swap_version:-unknown}'). pool_launcher.py refuses other releases. Install: uv tool install claude-swap==0.29.0"
+  fi
+else
+  need "Claude Swap 0.29.0 installed with uv, its python at $swap_python. Install: uv tool install claude-swap==0.29.0"
+fi
+if [[ -x $home/.local/bin/claude ]]; then
+  echo "  ok: claude binary ($home/.local/bin/claude)"
+else
+  need "the claude binary at $home/.local/bin/claude (install Claude Code, native installer)"
+fi
+if PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" command -v docker >/dev/null 2>&1; then
+  echo "  ok: docker"
+else
+  need "Docker (Docker Desktop; set it to start at login)"
+fi
+
+# --- Render ---
+render() {  # render TEMPLATE -> stdout
+  local text
+  text=$(<"$1")
+  text=${text//__REPO__/$repo}
+  text=${text//__HOME__/$home}
+  print -r -- "$text"
+}
+
+bin_dir=$root/.local/bin
+agents_dir=$root/Library/LaunchAgents
+logs_dir=$root/Library/Logs
+refused=0
+
+install_file() {  # install_file TEMPLATE DESTINATION MODE
+  local tmpl=$1 target=$2 mode=$3 tmp
+  tmp=$(mktemp)
+  render "$tmpl" > "$tmp"
+  if [[ -e $target ]]; then
+    if cmp -s "$tmp" "$target"; then
+      echo "  unchanged  $target"
+      rm -f "$tmp"; return
+    elif (( ! force )); then
+      echo "  REFUSED    $target differs from the rendered file. Compare it, then re-run with --force to overwrite."
+      refused=$((refused + 1)); rm -f "$tmp"; return
+    fi
+  fi
+  if (( dry )); then
+    echo "  would write $target ($mode)"
+  else
+    mkdir -p "${target:h}"
+    cp "$tmp" "$target"
+    chmod "$mode" "$target"
+    echo "  wrote      $target ($mode)"
+  fi
+  rm -f "$tmp"
+}
+
+echo
+echo "Repo path: $repo"
+echo "Home:      $home"
+echo "Target:    $root$([[ -n $dest ]] && echo '  (--dest-root: not the real home)')"
+(( dry )) && echo "Dry run: nothing is written."
+echo
+echo "Files:"
+install_file "$here/bin/claude-pool" "$bin_dir/claude-pool" 700
+install_file "$here/bin/cswap-pool" "$bin_dir/cswap-pool" 700
+install_file "$here/launchd/com.fluks.claude-pool-bridge.plist" "$agents_dir/com.fluks.claude-pool-bridge.plist" 644
+install_file "$here/launchd/com.fluks.claude-pool-docker.plist" "$agents_dir/com.fluks.claude-pool-docker.plist" 644
+if (( ! dry )); then mkdir -p "$logs_dir"; fi
+
+# --- Private files: only reported, never created or printed ---
+echo
+echo "Private files (this installer never creates or prints them):"
+token=$home/.local/share/claude-usage-dashboard/docker/bridge-token
+if [[ -f $token ]]; then echo "  present: bridge token ($token)"; else
+  echo "  TODO: bridge token file at $token"
+  echo "        Random secret of at least 32 characters, one line, chmod 600. The bridge refuses to start without it."
+  echo "        The containers read it through CLAUDE_POOL_BRIDGE_TOKEN_PATH in .env."
+fi
+if [[ -f $repo/.env ]]; then echo "  present: $repo/.env"; else
+  echo "  TODO: $repo/.env with CLAUDE_POOL_DATA_PATH (e.g. ~/.local/share/claude-usage-dashboard/docker-data)"
+  echo "        and CLAUDE_POOL_BRIDGE_TOKEN_PATH (the bridge token file above). See README.md. Never commit it."
+fi
+
+# --- Next steps ---
+uid=$(id -u)
+echo
+echo "Next steps (run them yourself; this installer does not):"
+echo "  1. Add this line to ~/.zshrc, then open a new terminal:"
+echo "       source $repo/mac/shell/claude-pool.zsh"
+echo "  2. Start the services:"
+echo "       launchctl bootstrap gui/$uid $home/Library/LaunchAgents/com.fluks.claude-pool-bridge.plist"
+echo "       launchctl bootstrap gui/$uid $home/Library/LaunchAgents/com.fluks.claude-pool-docker.plist"
+
+if (( refused )); then echo; echo "$refused file(s) refused. Nothing was overwritten there."; fi
+if (( missing )); then echo; echo "$missing prerequisite(s) missing (listed above)."; fi
+(( refused == 0 )) || exit 1
